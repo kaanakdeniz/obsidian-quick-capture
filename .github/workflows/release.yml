@@ -58,4 +58,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |
-          gh release upload "$GITHUB_REF_NAME" release-assets/*
+          gh release upload "$GITHUB_REF_NAME" release-assets/* --clobber
