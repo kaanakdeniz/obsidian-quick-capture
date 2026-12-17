@@ -153,6 +153,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         } else if settingsError != nil {
             showCapture()
         }
+        Task { @MainActor [weak self] in self?.updates.startDailyChecks() }
     }
 
     func handlesHotKey(_ identifier: EventHotKeyID) -> Bool {
@@ -178,10 +179,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let settingsWindow else { return }
         if !settingsWindow.isVisible {
             let current = settingsCoordinator.current ?? .defaults(inboxPath: defaultInbox)
+            let updateModel = MainActor.assumeIsolated { updates }
             let content = NSHostingView(rootView: SettingsView(settings: current,
+                                                              updates: updateModel,
+                                                              capture: model,
                                                               initialError: startupSettingsError,
-                                                              checkForUpdates: {
-                [weak self] in self?.checkForUpdates()
+                                                              installUpdate: { [weak self] version in
+                Task { @MainActor in self?.beginUpdateInstallation(version) }
             }) { [weak self] settings in
                 guard let self else { throw CaptureSettingsError.noActiveSettings }
                 let needsSetup = self.settingsCoordinator.current?.inboxPath.isEmpty != false
@@ -214,9 +218,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             update.isReleasedWhenClosed = false
             update.delegate = self
             update.center()
-            let content = NSHostingView(rootView: UpdateCheckView(model: updates) { [weak self] in
-                self?.updateWindow?.orderOut(nil)
-            })
+            let content = NSHostingView(rootView: UpdateCheckView(
+                model: updates,
+                capture: model,
+                close: { [weak self] in self?.updateWindow?.orderOut(nil) },
+                installUpdate: { [weak self] version in
+                    Task { @MainActor in self?.beginUpdateInstallation(version) }
+                }
+            ))
             update.contentView = content
             update.setContentSize(content.fittingSize)
             updateWindow = update
@@ -224,6 +233,35 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         NSApp.activate(ignoringOtherApps: true)
         updateWindow?.makeKeyAndOrderFront(nil)
         updates.check()
+    }
+
+    @MainActor private func beginUpdateInstallation(_ version: String) {
+        guard model.text.isEmpty, model.images.isEmpty else {
+            let alert = NSAlert()
+            alert.messageText = "Save your capture before installing"
+            alert.informativeText = "Quick Capture can’t install an update while a draft or attached image is unsaved."
+            alert.addButton(withTitle: "OK")
+            alert.runModal()
+            return
+        }
+
+        let alert = NSAlert()
+        alert.messageText = "Install Quick Capture \(version)?"
+        alert.informativeText = "Quick Capture will quit, open Terminal to download and verify this release, then relaunch. The GitHub CLI is required. Your settings and inbox stay in place."
+        alert.addButton(withTitle: "Cancel")
+        alert.addButton(withTitle: "Install and Relaunch")
+        guard alert.runModal() == .alertSecondButtonReturn else { return }
+
+        do {
+            try UpdateInstaller.launch(appBundle: Bundle.main.bundleURL, version: version)
+            NSApp.terminate(nil)
+        } catch {
+            let failure = NSAlert()
+            failure.messageText = "Couldn’t start the update"
+            failure.informativeText = error.localizedDescription
+            failure.addButton(withTitle: "OK")
+            failure.runModal()
+        }
     }
 
     func applicationWillTerminate(_ notification: Notification) {

@@ -22,3 +22,8 @@ swiftc -I .build/markdown-checks -L .build/markdown-checks -lCaptureCore \
     Sources/QuickCapture/RecorderButton.swift Tests/RecorderChecks/main.swift \
     -o .build/markdown-checks/RecorderChecks
 DYLD_LIBRARY_PATH="$PWD/.build/markdown-checks" .build/markdown-checks/RecorderChecks
+swiftc -I .build/markdown-checks -L .build/markdown-checks -lCaptureCore \
+    Sources/QuickCapture/CaptureStyle.swift Sources/QuickCapture/RecorderButton.swift \
+    Sources/QuickCapture/SettingsView.swift Sources/QuickCapture/UpdateCheckView.swift \
+    Tests/UpdateViewChecks/main.swift -o .build/markdown-checks/UpdateViewChecks
+DYLD_LIBRARY_PATH="$PWD/.build/markdown-checks" .build/markdown-checks/UpdateViewChecks

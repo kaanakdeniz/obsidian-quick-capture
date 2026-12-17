@@ -82,3 +82,7 @@ downloads with a mock GitHub CLI and an isolated installation folder.
 Publishing a GitHub release with a tag matching the version in `Info.plist`
 (for example `v1.0.0`) runs the checks, builds both architectures, and uploads
 attested assets to that release. No Apple signing credentials are required.
+
+`build.sh` embeds the verified installer and the quit-before-update helper in
+the app bundle. The Settings update control pins the installer to the version
+shown by the release check.

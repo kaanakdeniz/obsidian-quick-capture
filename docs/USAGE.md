@@ -100,12 +100,17 @@ retrying. A successful local write does not confirm cloud synchronization.
 
 ## Update checks
 
-**Check for Updates** in the menu bar or Settings makes a request to the
-repository’s public GitHub releases API. Notes, images, and inbox paths are
-not sent. It needs no GitHub token. The check reports errors, including
-connection failures and GitHub request limits, and can be retried.
+Quick Capture checks the public GitHub releases API at launch if it has not
+checked in the past 24 hours, then checks again every 24 hours while it stays
+open. It does not run while the app is quit. You can check manually from the
+menu bar or Settings. Notes, images, and inbox paths are not sent, and the
+check needs no GitHub token.
 
-When a newer release is available, **View release on GitHub** opens the official
-release page. No update is downloaded or installed by the app. Save drafts
-and quit before installing with the script or a release download; existing
-settings are kept.
+Settings shows whether an update is available. Save any draft or attached image
+before choosing **Install Update**. Quick Capture opens Terminal, quits, and
+runs the same verified installer used for manual updates. The installer checks
+release provenance, checksum, app signature, and version, then replaces and
+relaunches the app. It requires the GitHub CLI. Updates are not downloaded or
+installed without clicking the button. After confirmation, Terminal shows the
+download, verification, installation, and relaunch stages. If verification or
+installation fails, it reports the error and keeps the existing app.

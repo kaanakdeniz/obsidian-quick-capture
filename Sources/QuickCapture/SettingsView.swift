@@ -15,15 +15,20 @@ private final class SettingsDraft: ObservableObject {
 
 struct SettingsView: View {
     @StateObject private var draft: SettingsDraft
+    @ObservedObject var updates: UpdateCheckModel
+    @ObservedObject var capture: CaptureModel
     private let isFirstSetup: Bool
-    let checkForUpdates: () -> Void
+    let installUpdate: (String) -> Void
     let apply: (CaptureSettings) throws -> Void
 
-    init(settings: CaptureSettings, initialError: String? = nil, checkForUpdates: @escaping () -> Void,
+    init(settings: CaptureSettings, updates: UpdateCheckModel, capture: CaptureModel,
+         initialError: String? = nil, installUpdate: @escaping (String) -> Void,
          apply: @escaping (CaptureSettings) throws -> Void) {
         self._draft = StateObject(wrappedValue: SettingsDraft(settings, initialError: initialError))
+        self.updates = updates
+        self.capture = capture
         self.isFirstSetup = settings.inboxPath.isEmpty
-        self.checkForUpdates = checkForUpdates
+        self.installUpdate = installUpdate
         self.apply = apply
     }
 
@@ -72,6 +77,24 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
+                Divider()
+                HStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Software updates").fontWeight(.medium)
+                        Text(updateDescription)
+                            .font(.system(size: 11))
+                            .foregroundStyle(updateIsError ? Color.red : Color.secondary)
+                            .lineLimit(2)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("update-settings-status")
+                    }
+                    Spacer(minLength: 0)
+                    Button(updateButtonTitle, action: updateAction)
+                        .disabled(updateButtonDisabled)
+                        .accessibilityIdentifier("update-settings-action")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
             .font(.system(size: 13))
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
@@ -79,10 +102,10 @@ struct SettingsView: View {
             Text("The selected folder is the inbox. Notes and images go into dated subfolders inside it.")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if !draft.message.isEmpty {
+            if draft.isError && !draft.message.isEmpty {
                 Text(draft.message)
                     .font(.system(size: 12))
-                    .foregroundStyle(draft.isError ? Color.red : Color.secondary)
+                    .foregroundStyle(Color.red)
                     .textSelection(.enabled)
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityIdentifier("settings-status")
@@ -91,13 +114,17 @@ struct SettingsView: View {
             HStack(spacing: 12) {
                 Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
-                Button("Check for Updates", action: checkForUpdates)
-                    .controlSize(.small)
+                if !draft.isError, !draft.message.isEmpty {
+                    Text(draft.message)
+                        .font(.system(size: 11))
+                        .foregroundStyle(.secondary)
+                        .accessibilityIdentifier("settings-status")
+                }
                 Spacer()
                 Button(isFirstSetup ? "Start capturing" : "Apply") {
                     do {
                         try apply(draft.settings)
-                        draft.message = "Settings saved."
+                        draft.message = "Saved"
                         draft.isError = false
                     } catch {
                         draft.message = error.localizedDescription
@@ -114,6 +141,68 @@ struct SettingsView: View {
         .background(Color(nsColor: .windowBackgroundColor))
         .frame(width: 580)
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    var updateButtonTitle: String {
+        switch updates.state {
+        case .available: return "Install Update"
+        case .checking: return "Checking…"
+        case .failed: return "Try Again"
+        case .notChecked, .upToDate: return "Check Now"
+        }
+    }
+
+    var updateButtonDisabled: Bool {
+        if case .checking = updates.state { return true }
+        if isUpdateAvailable { return !updates.canInstall(hasUnsavedCapture: hasUnsavedCapture) }
+        return false
+    }
+
+    private var hasUnsavedCapture: Bool { !capture.text.isEmpty || !capture.images.isEmpty }
+
+    private var updateIsError: Bool {
+        if case .failed = updates.state { return true }
+        return false
+    }
+
+    private var isUpdateAvailable: Bool {
+        if case .available = updates.state { return true }
+        return false
+    }
+
+    private var updateDescription: String {
+        switch updates.state {
+        case .notChecked:
+            return "Checks daily while Quick Capture is running."
+        case .checking:
+            return "Checking for the latest release."
+        case .upToDate:
+            return "You’re up to date. \(lastCheckDescription)"
+        case .available(let version, _):
+            let status = hasUnsavedCapture
+                ? "Version \(version) is available. Save or discard your draft before installing."
+                : "Version \(version) is available."
+            return "\(status) \(lastCheckDescription)"
+        case .failed(let message):
+            return "Couldn’t check for updates. \(message)"
+        }
+    }
+
+    func updateAction() {
+        switch updates.state {
+        case .available:
+            guard updates.canInstall(hasUnsavedCapture: hasUnsavedCapture) else { return }
+            updates.installAvailableUpdate(installUpdate)
+        case .notChecked, .upToDate, .failed:
+            updates.check()
+        case .checking:
+            break
+        }
+    }
+
+    private var lastCheckDescription: String {
+        guard let date = updates.lastCheckedAt else { return "Checks run daily while the app is open." }
+        return "Last checked at \(date.formatted(date: .omitted, time: .shortened))."
     }
 
     private func chooseFolder() {

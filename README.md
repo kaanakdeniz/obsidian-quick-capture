@@ -70,9 +70,10 @@ the local write succeeded, not that cloud storage has synced.
 
 ## Updates
 
-Choose **Check for Updates** from the menu bar or Settings. The app checks
-GitHub only when asked. If a newer version is available, you can open its
-official release page. It does not download or install updates automatically.
+Quick Capture checks for updates once a day while it is running. You can also
+check from the menu bar or Settings. When a new version is available, choose
+**Install Update** in Settings. The verified installer opens in Terminal, then
+relaunches Quick Capture. Updates are never installed without your approval.
 
 Save your drafts and quit the app before rerunning the install command or
 replacing it with a downloaded release. Your inbox and settings are kept.

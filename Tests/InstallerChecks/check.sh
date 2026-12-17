@@ -16,6 +16,9 @@ cat > "$fixture/bin/gh" <<'SH'
 set -eu
 case "$1 $2" in
     "release download")
+        if [ -n "${EXPECTED_RELEASE_TAG:-}" ]; then
+            case "$*" in *"--tag $EXPECTED_RELEASE_TAG"*) ;; *) exit 1 ;; esac
+        fi
         while [ "$1" != --dir ]; do shift; done
         cp "$INSTALLER_FIXTURE/releases/"* "$2/"
         ;;
@@ -75,8 +78,16 @@ expect_failure "Installation failed."
 test -f "$app/previous-install-marker"
 unset SIMULATE_REPLACE_FAILURE
 
+export QUICK_CAPTURE_RELEASE_VERSION=9.9.9
+expect_failure "does not match v9.9.9"
+test -f "$app/previous-install-marker"
+
+export QUICK_CAPTURE_RELEASE_VERSION=$(/usr/libexec/PlistBuddy -c \
+    'Print :CFBundleShortVersionString' ".build/Quick Capture.app/Contents/Info.plist")
+export EXPECTED_RELEASE_TAG="v$QUICK_CAPTURE_RELEASE_VERSION"
 sh install.sh
 test ! -e "$app/previous-install-marker"
 codesign --verify --deep --strict "$app"
 test -z "$(find "$QUICK_CAPTURE_INSTALL_DIR" -name '.quick-capture-install.*' -print)"
+unset EXPECTED_RELEASE_TAG QUICK_CAPTURE_RELEASE_VERSION
 echo "Installer checks passed."

@@ -28,6 +28,14 @@ main() {
     command -v gh >/dev/null 2>&1 ||
         fail "Install the GitHub CLI first: brew install gh"
 
+    release_version=${QUICK_CAPTURE_RELEASE_VERSION:-}
+    if [ -n "$release_version" ]; then
+        if ! printf '%s\n' "$release_version" |
+            awk -F. 'NF == 3 && $1 ~ /^[0-9]+$/ && $2 ~ /^[0-9]+$/ && $3 ~ /^[0-9]+$/ { found = 1 } END { exit !found }'; then
+            fail "Invalid release version."
+        fi
+    fi
+
     dest=${QUICK_CAPTURE_INSTALL_DIR:-"$HOME/Applications"}
     case "$dest" in
         /*) ;;
@@ -47,14 +55,22 @@ main() {
     trap cleanup EXIT
     trap 'exit 1' HUP INT TERM
 
-    say "Downloading the latest release"
-    gh release download --repo "$REPO" --pattern "$ARCHIVE" --pattern SHA256SUMS --dir "$work" ||
-        fail "Download failed. If GitHub requires authentication, run: gh auth login"
+    if [ -n "$release_version" ]; then
+        say "Downloading Quick Capture v$release_version"
+        gh release download --repo "$REPO" --tag "v$release_version" \
+            --pattern "$ARCHIVE" --pattern SHA256SUMS --dir "$work" ||
+            fail "Could not download release v$release_version."
+    else
+        say "Downloading the latest release"
+        gh release download --repo "$REPO" --pattern "$ARCHIVE" --pattern SHA256SUMS --dir "$work" ||
+            fail "Download failed. If GitHub requires authentication, run: gh auth login"
+    fi
 
     say "Verifying release provenance"
     gh attestation verify "$work/$ARCHIVE" --repo "$REPO" \
         --signer-workflow "$REPO/.github/workflows/release.yml" >/dev/null ||
         fail "Provenance verification failed. Nothing was installed."
+    say "Verifying archive checksum"
     (
         cd "$work"
         # Check only the expected archive, never paths supplied by the checksum file.
@@ -68,23 +84,31 @@ main() {
     ditto -x -k "$work/$ARCHIVE" "$work/unpacked"
     app="$work/unpacked/Quick Capture/$APP"
     [ -d "$app" ] || fail "The release does not contain $APP."
+    say "Verifying app signature and version"
     codesign --verify --deep --strict "$app" ||
         fail "App signature verification failed. Nothing was installed."
     identifier=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist")
     [ "$identifier" = local.kaan.obsidian-quick-capture ] || fail "Unexpected app identifier."
+    if [ -n "$release_version" ]; then
+        downloaded_version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Contents/Info.plist")
+        [ "$downloaded_version" = "$release_version" ] ||
+            fail "The downloaded app version does not match v$release_version."
+    fi
     [ -x "$app/Contents/MacOS/QuickCapture" ] || fail "The app executable is missing."
 
     # Keep the previous app until the replacement has been moved successfully.
     if [ -e "$dest/$APP" ]; then
         mv "$dest/$APP" "$work/previous.app"
     fi
+    say "Installing Quick Capture"
     if ! mv "$app" "$dest/$APP"; then
         fail "Installation failed."
     fi
     say "Installed $dest/$APP"
     if [ "${QUICK_CAPTURE_NO_OPEN:-0}" != 1 ]; then
+        say "Relaunching Quick Capture"
         open "$dest/$APP"
-        say "Choose an inbox folder in Settings. Look for the pencil icon in the menu bar."
+        say "Update complete. Your settings and inbox are unchanged."
     fi
 }
 

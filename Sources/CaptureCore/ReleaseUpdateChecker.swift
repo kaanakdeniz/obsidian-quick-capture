@@ -5,6 +5,20 @@ public enum ReleaseUpdateResult: Equatable {
     case available(version: String, url: URL)
 }
 
+public enum ReleaseUpdateSchedule {
+    public static let interval: TimeInterval = 24 * 60 * 60
+
+    public static func isDue(lastCheckedAt: Date?, now: Date) -> Bool {
+        guard let lastCheckedAt else { return true }
+        return now.timeIntervalSince(lastCheckedAt) >= interval
+    }
+
+    public static func delayUntilNextCheck(lastCheckedAt: Date?, now: Date) -> TimeInterval {
+        guard let lastCheckedAt else { return 0 }
+        return max(0, interval - max(0, now.timeIntervalSince(lastCheckedAt)))
+    }
+}
+
 public enum ReleaseUpdateError: LocalizedError, Equatable {
     case invalidCurrentVersion(String)
     case invalidReleaseVersion(String)

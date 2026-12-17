@@ -54,6 +54,16 @@ func expectError(_ result: Result<ReleaseUpdateResult, Error>, _ expected: Relea
 let trusted = URL(string: "https://github.com/kaanakdeniz/obsidian-quick-capture/releases/latest")!
 
 let task = Task {
+    let now = Date(timeIntervalSince1970: 1_800_000_000)
+    check(ReleaseUpdateSchedule.isDue(lastCheckedAt: nil, now: now),
+          "the first background check is due immediately")
+    check(!ReleaseUpdateSchedule.isDue(lastCheckedAt: now.addingTimeInterval(-86_399), now: now),
+          "a completed check less than 24 hours ago is not due")
+    check(ReleaseUpdateSchedule.isDue(lastCheckedAt: now.addingTimeInterval(-86_400), now: now),
+          "a check becomes due after 24 hours")
+    check(!ReleaseUpdateSchedule.isDue(lastCheckedAt: now.addingTimeInterval(60), now: now),
+          "a future check timestamp is not due")
+
     let newer = await run(current: "1.0.9", body: release("v1.0.10"))
     check((try? newer.get()) == .available(version: "1.0.10", url: trusted),
           "1.0.9 must update to 1.0.10 with the trusted URL, not html_url")
