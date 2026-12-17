@@ -103,6 +103,22 @@ struct SettingsView: View {
                 }
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
+                Divider().padding(.horizontal, 16)
+                HStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Automatically check for updates").fontWeight(.medium)
+                        Text("At launch and once a day.")
+                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    Toggle("Automatically check for updates", isOn: $updates.automaticChecks)
+                        .toggleStyle(.switch)
+                        .labelsHidden()
+                        .tint(CaptureStyle.accent)
+                        .accessibilityIdentifier("update-settings-automatic")
+                }
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
             .font(.system(size: 13))
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
@@ -178,7 +194,7 @@ struct SettingsView: View {
     private var updateDescription: String {
         switch updates.state {
         case .notChecked:
-            return "Checks daily while Quick Capture is running."
+            return updates.automaticChecks ? "Checks daily while Quick Capture is running." : "Not checked yet."
         case .checking:
             return "Checking for the latest release."
         case .upToDate:
@@ -206,7 +222,9 @@ struct SettingsView: View {
     }
 
     private var lastCheckDescription: String {
-        guard let date = updates.lastCheckedAt else { return "Checks run daily while the app is open." }
+        guard let date = updates.lastCheckedAt else {
+            return updates.automaticChecks ? "Checks run daily while the app is open." : ""
+        }
         return "Last checked at \(date.formatted(date: .omitted, time: .shortened))."
     }
 

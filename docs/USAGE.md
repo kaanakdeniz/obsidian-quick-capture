@@ -16,10 +16,25 @@ sh install.sh
 ```
 
 The installer verifies the GitHub build-provenance attestation against this
-repository’s release workflow, then the checksum and app signature. It may
-require `gh auth login`. It does not remove quarantine attributes or disable
+repository's release workflow and the selected version's tag, requires a
+GitHub-hosted signing runner, then checks the checksum and app signature.
+Even for "latest", it resolves one release tag and verifies the app's version
+against it. It may require `gh auth login`.
+It does not remove quarantine attributes or disable
 macOS security checks. Releases are ad-hoc signed, not notarized by Apple.
 Only open a trusted copy and follow your organization’s software policies.
+
+Verification protects the downloaded archive, not the installer script you
+choose to run. The command above downloads the current script from `main`;
+inspect it before execution. An ad-hoc signature checks bundle integrity,
+not an Apple-verified developer identity.
+
+Only one installer may use an installation folder at a time. If an interrupted
+installation leaves `.quick-capture-install.lock` there, first confirm that no
+installer is running, then remove that empty folder with `rmdir` and retry.
+Do not open Quick Capture while a manual installation is in progress. The
+installer checks for running copies again immediately before replacement,
+but that check cannot prevent another copy starting just afterwards.
 
 ## Inbox and shortcut
 
@@ -102,7 +117,9 @@ retrying. A successful local write does not confirm cloud synchronization.
 
 Quick Capture checks the public GitHub releases API at launch if it has not
 checked in the past 24 hours, then checks again every 24 hours while it stays
-open. It does not run while the app is quit. You can check manually from the
+open. It does not run while the app is quit. Turn off **Automatically check for
+updates** in Settings to stop background checks; the choice is kept between
+launches. You can check manually from the
 menu bar or Settings. Notes, images, and inbox paths are not sent, and the
 check needs no GitHub token.
 
@@ -114,3 +131,18 @@ version, then replaces the app, and Quick Capture restarts. It requires the
 GitHub CLI. Updates are not downloaded or installed without clicking the button.
 If verification or installation fails, the window shows the error and the
 existing app is kept.
+
+## Privacy and trust
+
+Quick Capture does not include telemetry or upload note text, attached images,
+or inbox paths. Update checks contact GitHub with the installed version in the
+User-Agent; GitHub also receives normal connection metadata, including your IP
+address. Installing an update additionally uses the GitHub CLI to retrieve and
+verify release files; the CLI may use its own saved GitHub credentials.
+
+Notes and images are ordinary, unencrypted files in the chosen inbox.
+Cloud-backed folders and Obsidian sync or plugins may copy or process them
+independently of Quick Capture. Image files retain their original bytes and
+may include metadata such as location. Captured Markdown is not executed or
+rendered by Quick Capture, but links, embeds, and HTML may be interpreted by
+Obsidian when you open the note.

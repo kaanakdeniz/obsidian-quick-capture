@@ -14,13 +14,19 @@ final class UpdateCheckModel: ObservableObject {
 
     @Published private(set) var state: State
     @Published private(set) var lastCheckedAt: Date?
+    @Published var automaticChecks: Bool {
+        didSet {
+            defaults.set(automaticChecks, forKey: Key.automaticChecks)
+            if started { applyAutomaticChecks() }
+        }
+    }
     private var isChecking = false
     private let checker: ReleaseUpdateChecker
     private let defaults: UserDefaults
     private let now: () -> Date
     private let appVersion: String?
     private var dailyTimer: Timer?
-    private var dailyChecksEnabled = false
+    private var started = false
 
     private enum Key {
         static let lastCheckedAt = "releaseUpdates.lastCheckedAt"
@@ -28,6 +34,7 @@ final class UpdateCheckModel: ObservableObject {
         static let availableVersion = "releaseUpdates.availableVersion"
         static let result = "releaseUpdates.result"
         static let failureMessage = "releaseUpdates.failureMessage"
+        static let automaticChecks = "releaseUpdates.automaticChecks"
     }
 
     init(defaults: UserDefaults = .standard, checker: ReleaseUpdateChecker = ReleaseUpdateChecker(),
@@ -36,6 +43,7 @@ final class UpdateCheckModel: ObservableObject {
         self.checker = checker
         self.now = now
         self.appVersion = appVersion
+        self.automaticChecks = defaults.object(forKey: Key.automaticChecks) as? Bool ?? true
 
         let currentVersion = appVersion
             ?? Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String
@@ -75,8 +83,18 @@ final class UpdateCheckModel: ObservableObject {
     }
 
     func startDailyChecks() {
-        guard !dailyChecksEnabled else { return }
-        dailyChecksEnabled = true
+        guard !started else { return }
+        started = true
+        applyAutomaticChecks()
+    }
+
+    private func applyAutomaticChecks() {
+        guard automaticChecks else {
+            dailyTimer?.invalidate()
+            dailyTimer = nil
+            return
+        }
+        guard !isChecking else { return }
         if ReleaseUpdateSchedule.isDue(lastCheckedAt: lastCheckedAt, now: now()) {
             check()
         } else {
@@ -139,7 +157,7 @@ final class UpdateCheckModel: ObservableObject {
     }
 
     private func scheduleNextCheck() {
-        guard dailyChecksEnabled else { return }
+        guard started, automaticChecks else { return }
         dailyTimer?.invalidate()
         let delay = ReleaseUpdateSchedule.delayUntilNextCheck(lastCheckedAt: lastCheckedAt, now: now())
         dailyTimer = Timer.scheduledTimer(withTimeInterval: max(delay, 1), repeats: false) { [weak self] _ in
@@ -171,7 +189,11 @@ struct UpdateCheckView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     switch model.state {
                     case .notChecked:
-                        heading("Updates are checked daily", detail: "Quick Capture checks in the background while it’s running.")
+                        if model.automaticChecks {
+                            heading("Updates are checked daily", detail: "Quick Capture checks in the background while it’s running.")
+                        } else {
+                            heading("Automatic checks are off", detail: "Check now, or turn on automatic checks in Settings.")
+                        }
                     case .checking:
                         heading("Checking for updates", detail: "Looking for the latest Quick Capture release on GitHub.")
                         ProgressView().controlSize(.small)

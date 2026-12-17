@@ -9,6 +9,24 @@ A macOS menu-bar app that writes to the inbox folder you choose.
 
 ![Illustrated capture flow: open with Control-Option-Space, write a Markdown note, then save locally](docs/images/capture-flow.gif)
 
+## Features
+
+- Capture from the menu bar or a customizable global shortcut, without opening
+  Obsidian.
+- Choose an existing folder in your vault as the inbox; settings persist
+  between launches.
+- Write Markdown with toolbar actions and keyboard shortcuts, including
+  formatting, links, lists, and code. Paste a URL over selected text to make a
+  Markdown link.
+- Attach images from files or the clipboard.
+- Save timestamped notes in dated folders with numbered filenames; existing
+  notes are never overwritten.
+- Keep drafts when closing the capture window, and get a warning before
+  quitting with unsaved content.
+- Check for updates daily (optional) and install approved updates in the
+  background with a progress window. Updates are verified before installation.
+- Native macOS app for macOS 13 or later, on Apple silicon and Intel.
+
 ## Install
 
 Requires macOS 13 or later, Apple silicon or Intel, and the
@@ -29,10 +47,10 @@ extract it, and move `Quick Capture.app` to Applications.
 
 > [!IMPORTANT]
 > The app is ad-hoc signed, not notarized by Apple. macOS may block a downloaded
-> copy. Only open a trusted release and follow your organization’s installation
-> policies. If permitted, macOS may offer **Open Anyway** in System Settings >
-> Privacy & Security after a blocked launch. The installer does not remove
-> quarantine attributes or disable macOS security checks.
+> copy. If macOS blocks the app, do not override the warning or change
+> Gatekeeper settings; ask your IT or security team and follow your
+> organization’s software policy. Only install a trusted release. The installer
+> does not remove quarantine attributes or disable macOS security checks.
 
 [Installer options and inspecting the script](docs/USAGE.md#installation-options)
 
@@ -70,7 +88,8 @@ the local write succeeded, not that cloud storage has synced.
 
 ## Updates
 
-Quick Capture checks for updates once a day while it is running. You can also
+Quick Capture checks for updates at launch and once a day while it is running.
+Turn this off in Settings with **Automatically check for updates**. You can also
 check from the menu bar or Settings. When a new version is available, choose
 **Install Update** in Settings. Quick Capture downloads and verifies the update
 in the background, shows its progress, then restarts. Updates are never

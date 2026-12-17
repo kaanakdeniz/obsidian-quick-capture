@@ -123,6 +123,26 @@ final class StubProtocol: URLProtocol {
     afterFailure.startDailyChecks()
     check(StubProtocol.requests == 2, "a recent failed check is not retried before 24 hours")
 
+    StubProtocol.shouldFail = false
+    let manualSuite = "UpdateViewChecks-manual-\(UUID().uuidString)"
+    let manualDefaults = UserDefaults(suiteName: manualSuite)!
+    manualDefaults.removePersistentDomain(forName: manualSuite)
+    let manual = UpdateCheckModel(defaults: manualDefaults, checker: checker, appVersion: "1.1.1", now: { now })
+    check(manual.automaticChecks, "automatic checks are on by default")
+    manual.automaticChecks = false
+    manual.startDailyChecks()
+    RunLoop.main.run(until: Date().addingTimeInterval(0.2))
+    check(StubProtocol.requests == 2, "no check runs at launch when automatic checks are off")
+    let manualRestored = UpdateCheckModel(defaults: manualDefaults, checker: checker, appVersion: "1.1.1", now: { now })
+    check(!manualRestored.automaticChecks, "turning off automatic checks persists across launches")
+    manual.automaticChecks = true
+    let enableDeadline = Date().addingTimeInterval(5)
+    while StubProtocol.requests == 2 && Date() < enableDeadline {
+        RunLoop.main.run(until: Date().addingTimeInterval(0.01))
+    }
+    check(StubProtocol.requests == 3, "turning automatic checks back on runs an overdue check")
+    manualDefaults.removePersistentDomain(forName: manualSuite)
+
     print("UpdateViewChecks passed")
     exit(0)
 }
