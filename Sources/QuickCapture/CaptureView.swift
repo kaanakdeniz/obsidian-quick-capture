@@ -14,7 +14,9 @@ struct CaptureView: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Image(systemName: "folder").foregroundStyle(.secondary)
+                Image(systemName: "folder")
+                    .frame(width: 28, height: 28)
+                    .foregroundStyle(.secondary)
                 if inboxPath.isEmpty {
                     Button("Choose an inbox…", action: openSettings)
                         .buttonStyle(.link)
@@ -43,7 +45,7 @@ struct CaptureView: View {
                 .accessibilityLabel("Settings")
             }
             .font(.system(size: 12))
-            .padding(.horizontal, 24)
+            .padding(.horizontal, 16)
             .padding(.vertical, 12)
 
             Divider()
@@ -84,12 +86,14 @@ struct CaptureView: View {
 
             Divider()
             HStack(spacing: 16) {
-                Text(footerMessage)
-                    .font(.system(size: 11))
-                    .foregroundStyle(model.isError ? Color.red : Color.secondary)
-                    .textSelection(.enabled)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("capture-status")
+                if !footerMessage.isEmpty {
+                    Text(footerMessage)
+                        .font(.system(size: 11))
+                        .foregroundStyle(model.isError ? Color.red : Color.secondary)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("capture-status")
+                }
                 Spacer(minLength: 0)
                 Button {
                     if !model.save() { editor.focus() }
@@ -117,7 +121,7 @@ struct CaptureView: View {
 
     private var footerMessage: String {
         if !model.message.isEmpty { return model.message }
-        return inboxPath.isEmpty ? "Choose an inbox before saving" : "A new note in your inbox"
+        return inboxPath.isEmpty ? "Choose an inbox before saving" : ""
     }
 
     private var formattingToolbar: some View {
@@ -139,7 +143,7 @@ struct CaptureView: View {
                 Text("H")
             }
             .menuStyle(.borderlessButton)
-            .frame(width: 32)
+            .frame(width: 32, height: 28)
             .help("More heading levels")
             .accessibilityLabel("More heading levels")
             toolbarDivider

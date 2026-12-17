@@ -48,27 +48,31 @@ struct UpdateCheckView: View {
     let close: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Image(systemName: "arrow.triangle.2.circlepath")
-                .font(.system(size: 24))
-                .foregroundStyle(.secondary)
-                .frame(width: 48, height: 48)
-                .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
-            switch model.state {
-            case .checking:
-                heading("Checking for updates…", detail: "Looking for the latest Quick Capture release on GitHub.")
-                ProgressView().controlSize(.small)
-            case .upToDate:
-                heading("You’re up to date", detail: "You’re running the latest release of Quick Capture or a newer build.")
-            case .available(let version, _):
-                heading("An update is available", detail: "Quick Capture \(version) is ready to download.")
-                Text("View the official release, save any drafts, then quit the app before installing. Your settings are kept.")
-                    .font(.system(size: 12)).foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            case .failed(let message):
-                heading("Couldn’t check for updates", detail: message)
+        VStack(alignment: .leading, spacing: 20) {
+            HStack(alignment: .top, spacing: 16) {
+                Image(systemName: "arrow.triangle.2.circlepath")
+                    .font(.system(size: 24))
+                    .foregroundStyle(.secondary)
+                    .frame(width: 48, height: 48)
+                    .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 12))
+                VStack(alignment: .leading, spacing: 12) {
+                    switch model.state {
+                    case .checking:
+                        heading("Checking for updates", detail: "Looking for the latest Quick Capture release on GitHub.")
+                        ProgressView().controlSize(.small)
+                    case .upToDate:
+                        heading("You’re up to date", detail: "You’re running the latest release of Quick Capture or a newer build.")
+                    case .available(let version, _):
+                        heading("An update is available", detail: "Quick Capture \(version) is ready to download.")
+                        Text("View the official release, save any drafts, then quit the app before installing. Your settings are kept.")
+                            .font(.system(size: 12)).foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    case .failed(let message):
+                        heading("Couldn’t check for updates", detail: message)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Spacer(minLength: 8)
             HStack(spacing: 8) {
                 Spacer()
                 switch model.state {
@@ -89,9 +93,9 @@ struct UpdateCheckView: View {
                 }
             }
         }
-        .padding(28)
+        .padding(24)
         .frame(width: 440)
-        .frame(minHeight: 300)
+        .fixedSize(horizontal: false, vertical: true)
         .background(Color(nsColor: .windowBackgroundColor))
     }
 

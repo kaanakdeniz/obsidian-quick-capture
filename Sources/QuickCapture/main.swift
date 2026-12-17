@@ -123,7 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         captureItem = NSMenuItem(title: "Capture", action: #selector(openCapture), keyEquivalent: "")
         menu.addItem(captureItem)
         menu.addItem(NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ""))
-        menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Check for Updates", action: #selector(checkForUpdates), keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Capture", action: #selector(quit), keyEquivalent: ""))
         statusItem.menu = menu
@@ -166,8 +166,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func openSettings() {
         if settingsWindow == nil {
-            let settings = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 400),
-                                    styleMask: [.titled, .closable, .resizable],
+            let settings = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 300),
+                                    styleMask: [.titled, .closable],
                                     backing: .buffered, defer: false)
             settings.title = "Capture Settings"
             settings.isReleasedWhenClosed = false
@@ -178,9 +178,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let settingsWindow else { return }
         if !settingsWindow.isVisible {
             let current = settingsCoordinator.current ?? .defaults(inboxPath: defaultInbox)
-            settingsWindow.contentView = NSHostingView(rootView: SettingsView(settings: current,
-                                                                            initialError: startupSettingsError,
-                                                                            checkForUpdates: {
+            let content = NSHostingView(rootView: SettingsView(settings: current,
+                                                              initialError: startupSettingsError,
+                                                              checkForUpdates: {
                 [weak self] in self?.checkForUpdates()
             }) { [weak self] settings in
                 guard let self else { throw CaptureSettingsError.noActiveSettings }
@@ -195,6 +195,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
                     self.showCapture()
                 }
             })
+            settingsWindow.contentView = content
+            settingsWindow.setContentSize(content.fittingSize)
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow.makeKeyAndOrderFront(nil)
@@ -206,15 +208,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @MainActor private func presentUpdateCheck() {
         if updateWindow == nil {
-            let update = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 300),
+            let update = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 200),
                                   styleMask: [.titled, .closable], backing: .buffered, defer: false)
             update.title = "Software Update"
             update.isReleasedWhenClosed = false
             update.delegate = self
             update.center()
-            update.contentView = NSHostingView(rootView: UpdateCheckView(model: updates) { [weak self] in
+            let content = NSHostingView(rootView: UpdateCheckView(model: updates) { [weak self] in
                 self?.updateWindow?.orderOut(nil)
             })
+            update.contentView = content
+            update.setContentSize(content.fittingSize)
             updateWindow = update
         }
         NSApp.activate(ignoringOtherApps: true)
