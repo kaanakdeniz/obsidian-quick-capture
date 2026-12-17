@@ -30,10 +30,15 @@ A macOS menu-bar app that writes to the inbox folder you choose.
 ## Install
 
 Requires macOS 13 or later, Apple silicon or Intel, and the
-[GitHub CLI](https://cli.github.com):
+[GitHub CLI](https://cli.github.com). If `gh` isn’t installed yet:
 
 ```sh
 brew install gh
+```
+
+Then install Quick Capture:
+
+```sh
 curl -fsSL https://raw.githubusercontent.com/kaanakdeniz/obsidian-quick-capture/main/install.sh | sh
 ```
 
