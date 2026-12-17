@@ -1,7 +1,8 @@
+import Combine
 import Foundation
 
-public final class CaptureSettingsCoordinator {
-    public private(set) var current: CaptureSettings?
+public final class CaptureSettingsCoordinator: ObservableObject {
+    @Published public private(set) var current: CaptureSettings?
     private let store: CaptureSettingsStore
 
     public init(store: CaptureSettingsStore, current: CaptureSettings?) {

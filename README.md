@@ -1,11 +1,19 @@
 # Obsidian Quick Capture
 
-A local macOS menu-bar app for saving quick Markdown notes to an inbox folder
-you choose. Obsidian does not need to be running.
+Save a thought as Markdown without opening Obsidian.
+A macOS menu-bar app that writes to the inbox folder you choose.
+
+[Download for macOS](https://github.com/kaanakdeniz/obsidian-quick-capture/releases/latest)
+· [Install script](#install)
+· [Usage and troubleshooting](docs/USAGE.md)
+
+![Illustrated capture flow: open with Control-Option-Space, write a Markdown note, then save locally](docs/images/capture-flow.gif)
+
+*Dark-mode workflow illustrations are generated with code, not screen recordings.*
 
 ## Install
 
-Requires macOS 13 or later on Apple silicon or Intel and the
+Requires macOS 13 or later, Apple silicon or Intel, and the
 [GitHub CLI](https://cli.github.com):
 
 ```sh
@@ -13,131 +21,73 @@ brew install gh
 curl -fsSL https://raw.githubusercontent.com/kaanakdeniz/obsidian-quick-capture/main/install.sh | sh
 ```
 
-The [installer](install.sh) downloads the latest release, verifies its GitHub
-build-provenance attestation against this repository's release workflow, checks
-the checksum and app signature, then installs into `~/Applications`. GitHub may
-require `gh auth login` for verification. No administrator access is needed.
-Quit the app before rerunning the command to update; existing settings are kept.
-Set `QUICK_CAPTURE_INSTALL_DIR` to an absolute directory to choose another
-location, or `QUICK_CAPTURE_NO_OPEN=1` to skip launching after installation.
+The [installer](install.sh) verifies release provenance, checksum, and app
+signature before installing `~/Applications/Quick Capture.app`. No administrator
+access is needed. GitHub may require `gh auth login` for verification.
 
-To inspect the installer before running it:
+Prefer a download? Get `Quick-Capture-macOS.zip` from the
+[latest release](https://github.com/kaanakdeniz/obsidian-quick-capture/releases/latest),
+extract it, and move `Quick Capture.app` to Applications.
 
-```sh
-curl -fsSLo install.sh https://raw.githubusercontent.com/kaanakdeniz/obsidian-quick-capture/main/install.sh
-less install.sh
-sh install.sh
-```
+> [!IMPORTANT]
+> The app is ad-hoc signed, not notarized by Apple. macOS may block a downloaded
+> copy. Only open a trusted release and follow your organization’s installation
+> policies. If permitted, macOS may offer **Open Anyway** in System Settings >
+> Privacy & Security after a blocked launch. The installer does not remove
+> quarantine attributes or disable macOS security checks.
 
-Alternatively, download `Quick-Capture-macOS.zip` from the
-[releases page](https://github.com/kaanakdeniz/obsidian-quick-capture/releases),
-extract it, move `Quick Capture.app` to Applications, and open it.
-On first launch, choose your existing inbox folder
-in Settings and click **Apply**. The chosen folder itself is the inbox; it can
-be a folder inside your Obsidian vault.
+[Installer options and inspecting the script](docs/USAGE.md#installation-options)
 
-The app is ad-hoc signed, not notarized by Apple, so macOS may block it or show
-a security warning. Only open a copy from a source you trust, and follow your
-organization's software-installation policies. If permitted, macOS may offer
-**Open Anyway** under System Settings > Privacy & Security after a blocked
-launch. The installer does not remove quarantine attributes or disable macOS
-security checks. The app does not automatically start at login.
+## Choose your inbox
 
-## Build from source
+On first launch, click **Choose…**, select an existing inbox folder in your
+Obsidian vault, then click **Start capturing**. There is no default notes path.
+The selected folder itself is the inbox; the app never chooses or creates a vault.
+Saving stays disabled until you apply a folder.
 
-Requires the Swift command-line tools. From this directory:
+![Illustrated first launch: choose an existing folder, confirm the inbox, then start capturing](docs/images/first-launch.gif)
+
+The application’s install location and your notes inbox are separate.
+Change the inbox or global shortcut later in **Settings…**.
+
+## Capture
+
+1. Press **Control-Option-Space**, or choose **Capture** from the menu-bar pencil.
+2. Write a Markdown note. Use the toolbar to format it, add images, or paste an
+   image with **Command-V**.
+3. Press **Command-Return** or click **Save to Inbox**.
+
+Use **Command-B** for bold, **Command-I** for italic, or **Command-K** for a
+link. Paste a web URL over selected text to turn it into a Markdown link.
+[All formatting shortcuts](docs/USAGE.md#editing)
+
+Each note starts with its local capture time and is saved inside your inbox as
+`YYYY-MM-DD/001.md`, `002.md`, and so on. Images are copied beside the note.
+Existing files are never overwritten.
+
+A successful save closes the capture window; the app stays in the menu bar.
+Closing without saving retains the draft while the app runs. Quitting with an
+unsaved draft or images asks before discarding them. A save confirmation means
+the local write succeeded, not that cloud storage has synced.
+
+## Updates
+
+Choose **Check for Updates…** from the menu bar or Settings. The app checks
+GitHub only when asked. If a newer version is available, you can open its
+official release page. It does not download or install updates automatically.
+
+Save your drafts and quit the app before rerunning the install command or
+replacing it with a downloaded release. Your inbox and settings are kept.
+
+## Build and contribute
+
+With the Swift command-line tools installed:
 
 ```sh
 bash build.sh
 open ".build/Quick Capture.app"
 ```
 
-The build is universal and ad-hoc signed. Building it does not install it or
-set it to start at login.
-
-## Use
-
-Press **Control–Option–Space** to open or focus the capture window, or choose
-Capture from the menu-bar pencil icon. Enter multiple lines and press
-**Command–Return** (or click Save to Inbox). Notes are saved as
-`00 - INBOX/YYYY-MM-DD/001.md`, `002.md`, and so on, using the local date.
-Each new number follows the highest existing numbered Markdown file for that
-day; existing files are never overwritten. The confirmation means the local
-write succeeded; it does not indicate your cloud storage has synced.
-Each new note starts with its local capture time as `HH:mm`, followed by a
-blank line and the original text. The time and day folder use the same moment.
-After a successful save, the capture window closes while the app stays in the
-menu bar; use the shortcut or menu to open it again. The previous success
-message is cleared on reopening; errors and unsaved drafts are retained.
-
-Choose **Settings…** from the menu bar to record a different global shortcut
-and select an inbox folder, then click **Apply**. The chosen folder itself is
-the inbox; dated folders are created inside it. Settings persist between
-launches. A conflicting or invalid shortcut leaves the previous shortcut and
-settings unchanged. The recorder requires a regular key with Control, Option,
-or Command; Command without another modifier and special editing keys are not
-accepted. The selected folder must remain accessible and is not recreated if
-it disappears.
-Choosing a folder retains a security-scoped bookmark for later access. If access
-is denied or a saved permission becomes
-stale, choose the inbox again in Settings and apply it. macOS may also require
-permission for Capture under Privacy & Security. The app does not silently
-switch to a different folder.
-
-The editor works directly with Markdown. The toolbar inserts bold, italic,
-H2 or other heading levels, bulleted and numbered lists, checklists, quotes,
-inline code, fenced code blocks, and links. Select text to format it; line
-controls apply to all selected lines. With no selection, markers are inserted
-at the caret. For a selected link label, the `url` placeholder is selected.
-The editor supports the usual Command shortcuts for select all, copy, cut,
-paste, undo, and redo (Command–Shift–Z).
-
-Closing the window retains an unsaved draft while the app runs. Quitting with a
-draft asks before discarding it. If saving fails, the draft remains in the
-window. The app creates the day folder inside the existing selected inbox; it
-never creates or selects a vault. If a write fails after file creation, a
-partial numbered file may remain and the draft stays open. The inbox and day
-folders must be directories rather than symbolic links. Grant macOS file
-access if prompted. If another app owns the shortcut, an error is shown and
-the menu-bar Capture command remains available.
-
-## Developer checks
-
-Run all core and AppKit editor checks with `bash scripts/check.sh`.
-To produce the release ZIP and checksums, run `bash build.sh` followed by
-`bash scripts/package.sh`. Run `bash Tests/InstallerChecks/check.sh` to exercise
-fresh installs, updates, and rejection of invalid downloads using a mock GitHub
-CLI and an isolated installation folder.
-
-Publishing a GitHub release with a tag matching the version in `Info.plist`
-(for example `v1.0.0`) runs these checks, builds both architectures, and uploads
-attested assets to that release. No Apple signing credentials are required.
-
-To run the tests without touching the vault:
-
-```sh
-mkdir -p .build/tmp
-TMPDIR="$PWD/.build/tmp" swift run CaptureCoreChecks
-```
-
-The isolated AppKit shortcut check uses a private pasteboard:
-
-```sh
-TMPDIR="$PWD/.build/tmp" swiftc Sources/QuickCapture/CaptureWindow.swift \
-  Sources/QuickCapture/EditorFactory.swift Tests/ShortcutChecks/main.swift -o .build/ShortcutChecks
-.build/ShortcutChecks
-```
-
-The Markdown editor checks exercise AppKit formatting and undo in an isolated process:
-
-```sh
-mkdir -p .build/markdown-checks
-TMPDIR="$PWD/.build/tmp" swiftc -emit-library -emit-module -module-name CaptureCore \
-  Sources/CaptureCore/*.swift -emit-module-path .build/markdown-checks/CaptureCore.swiftmodule \
-  -o .build/markdown-checks/libCaptureCore.dylib
-TMPDIR="$PWD/.build/tmp" swiftc -I .build/markdown-checks -L .build/markdown-checks -lCaptureCore \
-  Sources/QuickCapture/CaptureWindow.swift Sources/QuickCapture/EditorFactory.swift \
-  Sources/QuickCapture/MarkdownEditor.swift Tests/MarkdownEditorChecks/main.swift \
-  -o .build/markdown-checks/MarkdownEditorChecks
-DYLD_LIBRARY_PATH="$PWD/.build/markdown-checks" .build/markdown-checks/MarkdownEditorChecks
-```
+Building does not install the app or enable launch at login.
+See [development](docs/DEVELOPING.md) for checks, release packaging, and
+regenerating the GIFs.
