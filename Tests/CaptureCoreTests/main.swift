@@ -66,6 +66,29 @@ checkFormatting(.codeBlock, text: "a```\nb\n", selection: NSRange(location: 0, l
 checkFormatting(.codeBlock, text: "", selection: NSRange(location: 0, length: 0),
                 expectedText: "```\n\n```", expectedSelection: NSRange(location: 4, length: 0))
 
+let linkLabel = "A [guide] 📝"
+let pastedLink = MarkdownFormatting.linkPaste(text: linkLabel,
+                                              selection: NSRange(location: 0, length: linkLabel.utf16.count),
+                                              clipboard: " https://example.com/a_(b) \n")
+check(pastedLink?.replacement == "[A \\[guide\\] 📝](https://example.com/a_%28b%29)",
+      "URL paste must escape label brackets and URL parentheses while preserving Unicode")
+check(pastedLink?.selection == NSRange(location: pastedLink!.replacement.utf16.count, length: 0),
+      "URL paste must place the caret after the link")
+for value in ["plain text", "https://example.com and more", "javascript:alert(1)", "file:///tmp/note.md", "https://"] {
+    check(MarkdownFormatting.linkPaste(text: "guide", selection: NSRange(location: 0, length: 5),
+                                       clipboard: value) == nil,
+          "non-web URLs and ordinary text must use normal paste")
+}
+check(MarkdownFormatting.linkPaste(text: "guide", selection: NSRange(location: 2, length: 0),
+                                   clipboard: "https://example.com") == nil,
+      "URL paste without selected text must remain plain paste")
+check(MarkdownFormatting.linkPaste(text: "one\ntwo", selection: NSRange(location: 0, length: 7),
+                                   clipboard: "https://example.com") == nil,
+      "URL paste across lines must remain plain paste")
+check(MarkdownFormatting.linkPaste(text: "guide", selection: NSRange(location: 0, length: 6),
+                                   clipboard: "https://example.com") == nil,
+      "URL paste must reject an invalid selection")
+
 let root = URL(fileURLWithPath: FileManager.default.currentDirectoryPath)
     .appendingPathComponent(".build/test-inboxes", isDirectory: true)
 let fixture = root.appendingPathComponent(UUID().uuidString, isDirectory: true)
@@ -183,6 +206,28 @@ check(model.save(), "model must report a successful save")
 check(dismissals == 1 && !model.isError, "successful save must request dismissal once")
 let modelSaved = try String(contentsOf: day.appendingPathComponent("1001.md"), encoding: .utf8)
 check(modelSaved == "16:30\n\nsaved draft", "model must save the draft intact after the timestamp")
+let imageDate = dates.date(from: "2026-12-13T12:00:00Z")!
+let imageWriter = NoteWriter(inbox: inbox, date: { imageDate }, timeZone: zone)
+let image = CaptureImage(name: "diagram.png", data: Data([137, 80, 78, 71]), fileExtension: "png")
+let imageOnlyNote = try imageWriter.save("", images: [image])
+let imageOnlyText = try String(contentsOf: imageOnlyNote, encoding: .utf8)
+let imageEmbed = imageOnlyText.components(separatedBy: "\n").last!
+check(imageEmbed.hasPrefix("![[") && imageEmbed.hasSuffix("]]"),
+      "image-only captures must create an Obsidian embed")
+let imageFilename = String(imageEmbed.dropFirst(3).dropLast(2))
+let savedImage = imageOnlyNote.deletingLastPathComponent().appendingPathComponent(imageFilename)
+let savedImageData = try Data(contentsOf: savedImage)
+check(savedImageData == image.data,
+      "the embedded image must be saved beside its note without changing its bytes")
+let imageModel = CaptureModel(writer: imageWriter)
+imageModel.text = "Image with text"
+imageModel.addImage(image)
+check(imageModel.save(), "captures with text and images must save")
+check(imageModel.text.isEmpty && imageModel.images.isEmpty,
+      "successful image saves must clear both text and attachments")
+let imageModelNote = inbox.appendingPathComponent("2026-12-13/002.md")
+let imageModelText = try String(contentsOf: imageModelNote, encoding: .utf8)
+check(imageModelText.contains("Image with text\n\n![["), "image embeds must follow the captured text")
 var displayCount = 0
 var messageAtDisplay = ""
 let presentation = CapturePresentation(model: model) {
@@ -213,9 +258,11 @@ let failedModel = CaptureModel(writer: NoteWriter(inbox: missingVault.appendingP
 var failedDismissals = 0
 failedModel.onSaved = { failedDismissals += 1 }
 failedModel.text = "unsaved draft"
+failedModel.addImage(image)
 check(!failedModel.save(), "model must report a failed save")
-check(failedDismissals == 0 && failedModel.isError && failedModel.text == "unsaved draft",
-      "failed save must retain the draft and not request dismissal")
+check(failedDismissals == 0 && failedModel.isError && failedModel.text == "unsaved draft"
+      && failedModel.images.count == 1,
+      "failed save must retain the text and image attachments and not request dismissal")
 check(!failedModel.message.isEmpty, "failed save must expose an error")
 let failureMessage = failedModel.message
 var failedMessageAtDisplay = ""

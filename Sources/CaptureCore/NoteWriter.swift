@@ -1,6 +1,28 @@
 import Darwin
 import Foundation
 
+public struct CaptureImage: Identifiable {
+    public let id: UUID
+    public let name: String
+    public let data: Data
+    public let fileExtension: String
+
+    private static let supportedExtensions: Set<String> = [
+        "bmp", "gif", "heic", "heif", "jpeg", "jpg", "png", "tif", "tiff", "webp"
+    ]
+
+    public init(name: String, data: Data, fileExtension: String) {
+        self.id = UUID()
+        self.name = name
+        self.data = data
+        self.fileExtension = fileExtension.lowercased()
+    }
+
+    public static func supportsFileExtension(_ fileExtension: String) -> Bool {
+        supportedExtensions.contains(fileExtension.lowercased())
+    }
+}
+
 public enum CaptureError: LocalizedError {
     case empty
     case inboxUnavailable(String)
@@ -99,20 +121,48 @@ public struct NoteWriter {
     }
 
     @discardableResult
-    public func save(_ text: String) throws -> URL {
-        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+    public func save(_ text: String, images: [CaptureImage] = []) throws -> URL {
+        guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !images.isEmpty else {
             throw CaptureError.empty
+        }
+        for image in images {
+            guard !image.data.isEmpty, CaptureImage.supportsFileExtension(image.fileExtension) else {
+                throw CaptureError.fileError("The attached image \(image.name) has an unsupported or empty image file.")
+            }
         }
         do {
             return try InboxAccess.withAccess(inbox: inbox, bookmark: inboxBookmark) {
-                try saveAccessible(text)
+                try saveAccessible(text, images: images)
             }
         } catch let error as InboxAccessError {
             throw CaptureError.inboxUnavailable(error.localizedDescription)
         }
     }
 
-    private func saveAccessible(_ text: String) throws -> URL {
+    private func write(_ data: Data, to descriptor: Int32, path: URL) throws {
+        var failure: Int32?
+        data.withUnsafeBytes { bytes in
+            var offset = 0
+            while offset < bytes.count {
+                let written = Darwin.write(descriptor, bytes.baseAddress!.advanced(by: offset), bytes.count - offset)
+                if written < 0 {
+                    if errno == EINTR { continue }
+                    failure = errno
+                    break
+                }
+                if written == 0 {
+                    failure = EIO
+                    break
+                }
+                offset += written
+            }
+        }
+        if let failure {
+            throw CaptureError.fileError("\(path.path): \(systemError(failure)).")
+        }
+    }
+
+    private func saveAccessible(_ text: String, images: [CaptureImage]) throws -> URL {
         let inboxFD: Int32
         if createInboxIfMissing {
             let vault = inbox.deletingLastPathComponent()
@@ -159,29 +209,68 @@ public struct NoteWriter {
                 throw CaptureError.fileError("\(url.path): \(systemError(code)).")
             }
 
-            var failure: Int32?
-            let data = Data("\(time)\n\n\(text)".utf8)
-            data.withUnsafeBytes { bytes in
-                var offset = 0
-                while offset < bytes.count {
-                    let written = write(fd, bytes.baseAddress!.advanced(by: offset), bytes.count - offset)
-                    if written < 0 {
-                        if errno == EINTR { continue }
-                        failure = errno
-                        break
+            var imageFiles: [String] = []
+            do {
+                for image in images {
+                    let imageFilename = "\(digits)-image-\(UUID().uuidString.lowercased()).\(image.fileExtension)"
+                    let imageURL = dayURL.appendingPathComponent(imageFilename, isDirectory: false)
+                    let imageFD = openat(dayFD, imageFilename, O_WRONLY | O_CREAT | O_EXCL | O_CLOEXEC,
+                                         S_IRUSR | S_IWUSR)
+                    guard imageFD >= 0 else {
+                        let code = errno
+                        throw CaptureError.fileError("\(imageURL.path): \(systemError(code)).")
                     }
-                    if written == 0 {
-                        failure = EIO
-                        break
+                    imageFiles.append(imageFilename)
+                    do {
+                        try write(image.data, to: imageFD, path: imageURL)
+                    } catch {
+                        _ = close(imageFD)
+                        throw error
                     }
-                    offset += written
+                    if close(imageFD) != 0 {
+                        let code = errno
+                        throw CaptureError.fileError("\(imageURL.path): \(systemError(code)).")
+                    }
                 }
+
+                let embeds = images.enumerated().map { index, image in
+                    let imageFilename = imageFiles[index]
+                    return "![[\(imageFilename)]]"
+                }.joined(separator: "\n")
+                let body: String
+                if images.isEmpty {
+                    body = text
+                } else if text.isEmpty {
+                    body = embeds
+                } else {
+                    body = "\(text)\n\n\(embeds)"
+                }
+                try write(Data("\(time)\n\n\(body)".utf8), to: fd, path: url)
+                if close(fd) != 0 {
+                    let code = errno
+                    throw CaptureError.fileError("\(url.path): \(systemError(code)). A partial file may remain.")
+                }
+                return url
+            } catch {
+                _ = close(fd)
+                for imageFilename in imageFiles {
+                    if unlinkat(dayFD, imageFilename, 0) != 0 {
+                        let code = errno
+                        throw CaptureError.fileError(
+                            "\(url.path): \(error.localizedDescription) Could not remove partial image " +
+                            "\(imageFilename): \(systemError(code))."
+                        )
+                    }
+                }
+                if unlinkat(dayFD, filename, 0) != 0 {
+                    let code = errno
+                    throw CaptureError.fileError(
+                        "\(url.path): \(error.localizedDescription) Could not remove the incomplete note: " +
+                        "\(systemError(code))."
+                    )
+                }
+                throw error
             }
-            if close(fd) != 0, failure == nil { failure = errno }
-            if let failure {
-                throw CaptureError.fileError("\(url.path): \(systemError(failure)). A partial file may remain.")
-            }
-            return url
         }
     }
 }

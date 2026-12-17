@@ -1,5 +1,9 @@
 import AppKit
 
+protocol MarkdownShortcutHandling: AnyObject {
+    func performMarkdownShortcut(with event: NSEvent) -> Bool
+}
+
 final class CaptureWindow: NSWindow {
     var onSave: (() -> Void)?
 
@@ -33,6 +37,10 @@ final class CaptureWindow: NSWindow {
                 undo.redo()
                 return true
             }
+        }
+        if let editor = firstResponder as? MarkdownShortcutHandling,
+           editor.performMarkdownShortcut(with: event) {
+            return true
         }
         return super.performKeyEquivalent(with: event)
     }

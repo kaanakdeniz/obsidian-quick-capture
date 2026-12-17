@@ -11,6 +11,25 @@ public struct MarkdownEdit {
 }
 
 public enum MarkdownFormatting {
+    public static func linkPaste(text: String, selection: NSRange, clipboard: String) -> MarkdownEdit? {
+        let value = clipboard.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard selection.length > 0, value.rangeOfCharacter(from: .whitespacesAndNewlines) == nil,
+              let components = URLComponents(string: value),
+              let scheme = components.scheme?.lowercased(), ["https", "http"].contains(scheme),
+              components.host?.isEmpty == false, let url = components.url,
+              let link = edit(.link, text: text, selection: selection) else { return nil }
+        let selected = (text as NSString).substring(with: link.range)
+        guard selected.rangeOfCharacter(from: .newlines) == nil else { return nil }
+        let label = selected.replacingOccurrences(of: "\\", with: "\\\\")
+            .replacingOccurrences(of: "[", with: "\\[")
+            .replacingOccurrences(of: "]", with: "\\]")
+        let destination = url.absoluteString.replacingOccurrences(of: "(", with: "%28")
+            .replacingOccurrences(of: ")", with: "%29")
+        let replacement = "[\(label)](\(destination))"
+        return MarkdownEdit(range: link.range, replacement: replacement,
+                            selection: NSRange(location: link.range.location + replacement.utf16.count, length: 0))
+    }
+
     public static func edit(_ command: MarkdownCommand, text: String, selection: NSRange) -> MarkdownEdit? {
         let source = text as NSString
         guard selection.location != NSNotFound, selection.location <= source.length,

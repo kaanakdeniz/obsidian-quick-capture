@@ -6,49 +6,91 @@ private final class SettingsDraft: ObservableObject {
     @Published var settings: CaptureSettings
     @Published var message = ""
     @Published var isError = false
-    init(_ settings: CaptureSettings) { self.settings = settings }
+    init(_ settings: CaptureSettings, initialError: String?) {
+        self.settings = settings
+        self.message = initialError ?? ""
+        self.isError = initialError != nil
+    }
 }
 
 struct SettingsView: View {
-    @ObservedObject private var draft: SettingsDraft
+    @StateObject private var draft: SettingsDraft
+    private let isFirstSetup: Bool
+    let checkForUpdates: () -> Void
     let apply: (CaptureSettings) throws -> Void
 
-    init(settings: CaptureSettings, apply: @escaping (CaptureSettings) throws -> Void) {
-        self.draft = SettingsDraft(settings)
+    init(settings: CaptureSettings, initialError: String? = nil, checkForUpdates: @escaping () -> Void,
+         apply: @escaping (CaptureSettings) throws -> Void) {
+        self._draft = StateObject(wrappedValue: SettingsDraft(settings, initialError: initialError))
+        self.isFirstSetup = settings.inboxPath.isEmpty
+        self.checkForUpdates = checkForUpdates
         self.apply = apply
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 16) {
-            Text("Capture settings").font(.title2.weight(.semibold))
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Global shortcut")
-                ShortcutRecorder(shortcut: draft.settings.shortcut) { shortcut, error in
-                    if let shortcut { draft.settings.shortcut = shortcut }
-                    draft.message = error ?? ""
-                    draft.isError = error != nil
-                }
-                .frame(width: 180, height: 28)
-                Text("Click, then press the shortcut. Escape cancels.")
-                    .font(.caption).foregroundStyle(.secondary)
+        VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(isFirstSetup ? "Choose your inbox" : "Capture settings")
+                    .font(.system(size: 20, weight: .medium))
+                Text(isFirstSetup
+                     ? "Select an existing folder in your Obsidian vault. Quick Capture won’t choose or create a vault for you."
+                     : "Your shortcut. Your inbox.")
+                    .font(.system(size: 12))
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
             }
-            VStack(alignment: .leading, spacing: 6) {
-                Text("Inbox folder")
-                HStack {
-                    Text(draft.settings.inboxPath.isEmpty ? "Choose an inbox folder" : draft.settings.inboxPath)
-                        .textSelection(.enabled).lineLimit(3)
-                    Spacer()
-                    Button("Choose…") { chooseFolder() }
+            VStack(spacing: 0) {
+                HStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Inbox folder").fontWeight(.medium)
+                        Text(draft.settings.inboxPath.isEmpty ? "No folder selected" : draft.settings.inboxPath)
+                            .font(.system(size: 11, design: .monospaced))
+                            .foregroundStyle(.secondary)
+                            .textSelection(.enabled)
+                            .lineLimit(2)
+                            .truncationMode(.middle)
+                    }
+                    Spacer(minLength: 0)
+                    Button("Choose…", action: chooseFolder)
                 }
-                Text("Notes are saved in dated subfolders of this folder.")
-                    .font(.caption).foregroundStyle(.secondary)
+                .padding(16)
+                Divider()
+                HStack(spacing: 16) {
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text("Global shortcut").fontWeight(.medium)
+                        Text("Click to record. Escape cancels.")
+                            .font(.system(size: 11)).foregroundStyle(.secondary)
+                    }
+                    Spacer(minLength: 0)
+                    ShortcutRecorder(shortcut: draft.settings.shortcut) { shortcut, error in
+                        if let shortcut { draft.settings.shortcut = shortcut }
+                        draft.message = error ?? ""
+                        draft.isError = error != nil
+                    }
+                    .frame(width: 160, height: 28)
+                }
+                .padding(16)
             }
-            Text(draft.message).foregroundStyle(draft.isError ? Color.red : Color.secondary)
+            .font(.system(size: 13))
+            .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.08)))
+            Text("The selected folder is the inbox. Notes and images go into dated subfolders inside it.")
+                .font(.system(size: 11)).foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            Text(draft.message)
+                .font(.system(size: 12))
+                .foregroundStyle(draft.isError ? Color.red : Color.secondary)
                 .textSelection(.enabled)
-            Spacer()
-            HStack {
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("settings-status")
+            Spacer(minLength: 0)
+            HStack(spacing: 12) {
+                Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")")
+                    .font(.system(size: 11)).foregroundStyle(.secondary)
+                Button("Check for Updates…", action: checkForUpdates)
+                    .controlSize(.small)
                 Spacer()
-                Button("Apply") {
+                Button(isFirstSetup ? "Start capturing" : "Apply") {
                     do {
                         try apply(draft.settings)
                         draft.message = "Settings saved."
@@ -58,11 +100,15 @@ struct SettingsView: View {
                         draft.isError = true
                     }
                 }
+                .buttonStyle(.borderedProminent)
+                .tint(CaptureStyle.accent)
                 .keyboardShortcut(.return, modifiers: .command)
+                .disabled(draft.settings.inboxPath.isEmpty)
             }
         }
-        .padding(20)
-        .frame(minWidth: 520, minHeight: 280)
+        .padding(24)
+        .background(Color(nsColor: .windowBackgroundColor))
+        .frame(minWidth: 540, minHeight: 360)
     }
 
     private func chooseFolder() {
@@ -70,6 +116,7 @@ struct SettingsView: View {
         panel.canChooseDirectories = true
         panel.canChooseFiles = false
         panel.allowsMultipleSelection = false
+        panel.canCreateDirectories = false
         panel.prompt = "Choose Inbox"
         if panel.runModal() == .OK, let url = panel.url {
             do {

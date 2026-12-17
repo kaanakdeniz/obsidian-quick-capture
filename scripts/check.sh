@@ -6,6 +6,7 @@ export TMPDIR="$PWD/.build/tmp"
 sh -n install.sh
 bash -n build.sh scripts/package.sh Tests/InstallerChecks/check.sh
 swift run CaptureCoreChecks
+swift run UpdateChecks
 swiftc Sources/QuickCapture/CaptureWindow.swift Sources/QuickCapture/EditorFactory.swift \
     Tests/ShortcutChecks/main.swift -o .build/ShortcutChecks
 .build/ShortcutChecks

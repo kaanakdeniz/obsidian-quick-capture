@@ -7,10 +7,12 @@ let package = Package(
     products: [
         .executable(name: "QuickCapture", targets: ["QuickCapture"]),
         .executable(name: "CaptureCoreChecks", targets: ["CaptureCoreChecks"]),
+        .executable(name: "UpdateChecks", targets: ["UpdateChecks"]),
     ],
     targets: [
         .target(name: "CaptureCore"),
         .executableTarget(name: "QuickCapture", dependencies: ["CaptureCore"]),
         .executableTarget(name: "CaptureCoreChecks", dependencies: ["CaptureCore"], path: "Tests/CaptureCoreTests"),
+        .executableTarget(name: "UpdateChecks", dependencies: ["CaptureCore"], path: "Tests/UpdateChecks"),
     ]
 )

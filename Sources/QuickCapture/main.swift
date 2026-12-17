@@ -5,72 +5,6 @@ import SwiftUI
 
 private let defaultInbox = ""
 
-struct CaptureView: View {
-    @ObservedObject var model: CaptureModel
-    @StateObject private var editor = MarkdownEditorController()
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(spacing: 4) {
-                formatButton("Bold", systemImage: "bold", command: .bold)
-                formatButton("Italic", systemImage: "italic", command: .italic)
-                Button("H2") { apply(.heading) }
-                    .help("Heading")
-                    .accessibilityLabel("Heading")
-                Menu {
-                    ForEach(1...6, id: \.self) { level in
-                        Button("Heading \(level)") { apply(.headingLevel(level)) }
-                    }
-                } label: { Text("H…") }
-                    .help("More heading levels")
-                    .accessibilityLabel("More heading levels")
-                formatButton("Bulleted list", systemImage: "list.bullet", command: .bulletedList)
-                formatButton("Numbered list", systemImage: "list.number", command: .numberedList)
-                formatButton("Checklist", systemImage: "checklist", command: .checklist)
-                formatButton("Quote", systemImage: "text.quote", command: .quote)
-                formatButton("Inline code", systemImage: "chevron.left.forwardslash.chevron.right", command: .inlineCode)
-                formatButton("Code block", systemImage: "curlybraces", command: .codeBlock)
-                formatButton("Link", systemImage: "link", command: .link)
-                Spacer()
-            }
-            .buttonStyle(.borderless)
-            MarkdownEditor(text: $model.text, controller: editor)
-            HStack {
-                Text(model.message)
-                    .foregroundStyle(model.isError ? Color.red : Color.secondary)
-                    .textSelection(.enabled)
-                Spacer()
-                Button("Save to Inbox") {
-                    if !model.save() { focusEditor() }
-                }
-                    .keyboardShortcut(.return, modifiers: .command)
-            }
-        }
-        .padding(20)
-        .frame(minWidth: 480, minHeight: 300)
-        .onAppear { DispatchQueue.main.async { focusEditor() } }
-        .onReceive(NotificationCenter.default.publisher(for: .captureFocus)) { _ in
-            focusEditor()
-        }
-    }
-
-    private func focusEditor() {
-        editor.focus()
-    }
-
-    private func apply(_ command: MarkdownCommand) {
-        editor.apply(command)
-    }
-
-    private func formatButton(_ title: String, systemImage: String, command: MarkdownCommand) -> some View {
-        Button { apply(command) } label: {
-            Image(systemName: systemImage).frame(width: 22, height: 22)
-        }
-        .help(title)
-        .accessibilityLabel(title)
-    }
-}
-
 extension Notification.Name {
     static let captureFocus = Notification.Name("QuickCaptureFocus")
 }
@@ -123,6 +57,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
     private var window: CaptureWindow!
     private var settingsWindow: NSWindow?
+    private var startupSettingsError: String?
+    private var updateWindow: NSWindow?
+    @MainActor private lazy var updates = UpdateCheckModel()
     private var statusItem: NSStatusItem!
     private var captureItem: NSMenuItem!
     private var handler: EventHandlerRef?
@@ -159,18 +96,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         }
         settingsCoordinator = CaptureSettingsCoordinator(store: settingsStore, current: settings)
         window = CaptureWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 580, height: 360),
+            contentRect: NSRect(x: 0, y: 0, width: 660, height: 440),
             styleMask: [.titled, .closable, .resizable],
             backing: .buffered,
             defer: false
         )
-        window.title = "Capture"
+        window.title = "Quick Capture"
         window.center()
         window.isReleasedWhenClosed = false
         window.delegate = self
-        window.contentView = NSHostingView(rootView: CaptureView(model: model))
+        window.contentView = NSHostingView(rootView: CaptureView(model: model, settings: settingsCoordinator,
+                                                               openSettings: { [weak self] in self?.openSettings() }))
         model.onSaved = { [weak self] in self?.window.orderOut(nil) }
-        window.onSave = { [weak self] in _ = self?.model.save() }
+        window.onSave = { [weak self] in
+            guard let self else { return }
+            guard self.settingsCoordinator.current?.inboxPath.isEmpty == false else {
+                self.openSettings()
+                return
+            }
+            _ = self.model.save()
+        }
 
         statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
         statusItem.button?.image = NSImage(systemSymbolName: "square.and.pencil", accessibilityDescription: "Capture")
@@ -178,6 +123,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         captureItem = NSMenuItem(title: "Capture", action: #selector(openCapture), keyEquivalent: "")
         menu.addItem(captureItem)
         menu.addItem(NSMenuItem(title: "Settings…", action: #selector(openSettings), keyEquivalent: ""))
+        menu.addItem(NSMenuItem(title: "Check for Updates…", action: #selector(checkForUpdates), keyEquivalent: ""))
         menu.addItem(.separator())
         menu.addItem(NSMenuItem(title: "Quit Capture", action: #selector(quit), keyEquivalent: ""))
         statusItem.menu = menu
@@ -197,12 +143,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             }
         }
         refreshCaptureMenu()
+        startupSettingsError = settingsError
         if let settingsError {
             model.isError = true
             model.message = settingsError
-            showCapture()
-        } else if settings?.inboxPath.isEmpty == true {
+        }
+        if settings?.inboxPath.isEmpty != false {
             openSettings()
+        } else if settingsError != nil {
+            showCapture()
         }
     }
 
@@ -217,7 +166,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
     @objc private func openSettings() {
         if settingsWindow == nil {
-            let settings = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 310),
+            let settings = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 400),
                                     styleMask: [.titled, .closable, .resizable],
                                     backing: .buffered, defer: false)
             settings.title = "Capture Settings"
@@ -229,14 +178,48 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         guard let settingsWindow else { return }
         if !settingsWindow.isVisible {
             let current = settingsCoordinator.current ?? .defaults(inboxPath: defaultInbox)
-            settingsWindow.contentView = NSHostingView(rootView: SettingsView(settings: current) { [weak self] settings in
+            settingsWindow.contentView = NSHostingView(rootView: SettingsView(settings: current,
+                                                                            initialError: startupSettingsError,
+                                                                            checkForUpdates: {
+                [weak self] in self?.checkForUpdates()
+            }) { [weak self] settings in
                 guard let self else { throw CaptureSettingsError.noActiveSettings }
+                let needsSetup = self.settingsCoordinator.current?.inboxPath.isEmpty != false
                 try self.settingsCoordinator.apply(settings, activate: self.shortcutRegistration.activate)
+                self.startupSettingsError = nil
                 self.refreshCaptureMenu()
+                if needsSetup {
+                    self.model.isError = false
+                    self.model.message = ""
+                    self.settingsWindow?.orderOut(nil)
+                    self.showCapture()
+                }
             })
         }
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func checkForUpdates() {
+        Task { @MainActor in presentUpdateCheck() }
+    }
+
+    @MainActor private func presentUpdateCheck() {
+        if updateWindow == nil {
+            let update = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 440, height: 300),
+                                  styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            update.title = "Software Update"
+            update.isReleasedWhenClosed = false
+            update.delegate = self
+            update.center()
+            update.contentView = NSHostingView(rootView: UpdateCheckView(model: updates) { [weak self] in
+                self?.updateWindow?.orderOut(nil)
+            })
+            updateWindow = update
+        }
+        NSApp.activate(ignoringOtherApps: true)
+        updateWindow?.makeKeyAndOrderFront(nil)
+        updates.check()
     }
 
     func applicationWillTerminate(_ notification: Notification) {
@@ -245,11 +228,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     }
 
     func applicationShouldTerminate(_ sender: NSApplication) -> NSApplication.TerminateReply {
-        guard !model.text.isEmpty else { return .terminateNow }
+        guard !model.text.isEmpty || !model.images.isEmpty else { return .terminateNow }
         showCapture()
         let alert = NSAlert()
         alert.messageText = "Discard unsaved capture?"
-        alert.informativeText = "Your draft has not been saved."
+        alert.informativeText = "Your text and attached images have not been saved."
         alert.addButton(withTitle: "Keep Editing")
         alert.addButton(withTitle: "Discard and Quit")
         return alert.runModal() == .alertSecondButtonReturn ? .terminateNow : .terminateCancel
@@ -264,6 +247,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     @objc private func quit() { NSApp.terminate(nil) }
 
     func showCapture() {
+        guard settingsCoordinator.current?.inboxPath.isEmpty == false else {
+            openSettings()
+            return
+        }
         presentation.show()
     }
 
