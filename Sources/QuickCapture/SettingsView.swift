@@ -34,15 +34,23 @@ struct SettingsView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            VStack(alignment: .leading, spacing: 8) {
-                Text(isFirstSetup ? "Choose your inbox" : "Capture settings")
-                    .font(.system(size: 20, weight: .medium))
-                Text(isFirstSetup
-                     ? "Select an existing folder in your Obsidian vault. Quick Capture won’t choose or create a vault for you."
-                     : "Your shortcut. Your inbox.")
-                    .font(.system(size: 12))
+            HStack(alignment: .top, spacing: 16) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text(isFirstSetup ? "Choose your inbox" : "Capture settings")
+                        .font(.system(size: 20, weight: .medium))
+                    Text(isFirstSetup
+                         ? "Select an existing folder in your Obsidian vault. Quick Capture won’t choose or create a vault for you."
+                         : "Your shortcut. Your inbox.")
+                        .font(.system(size: 12))
+                        .foregroundStyle(.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "exclamationmark.circle")
+                    .font(.system(size: 15))
                     .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
+                    .help("The selected folder is the inbox. Notes and images go into dated subfolders inside it.")
+                    .accessibilityLabel("Inbox folder information")
             }
             VStack(spacing: 0) {
                 HStack(spacing: 16) {
@@ -99,9 +107,6 @@ struct SettingsView: View {
             .font(.system(size: 13))
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
             .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.primary.opacity(0.08)))
-            Text("The selected folder is the inbox. Notes and images go into dated subfolders inside it.")
-                .font(.system(size: 11)).foregroundStyle(.secondary)
-                .fixedSize(horizontal: false, vertical: true)
             if draft.isError && !draft.message.isEmpty {
                 Text(draft.message)
                     .font(.system(size: 12))
