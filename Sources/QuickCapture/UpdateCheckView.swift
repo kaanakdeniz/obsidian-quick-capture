@@ -179,7 +179,7 @@ struct UpdateCheckView: View {
                         heading("You’re up to date", detail: "You’re running the latest release of Quick Capture or a newer build.")
                     case .available(let version, _):
                         heading("An update is available", detail: "Quick Capture \(version) is ready to download.")
-                        Text("Save any drafts before installing. The verified installer runs in Terminal and relaunches Quick Capture.")
+                        Text("Save any drafts first. Quick Capture downloads and verifies the update in the background, then restarts.")
                             .font(.system(size: 12)).foregroundStyle(.secondary)
                             .fixedSize(horizontal: false, vertical: true)
                     case .failed(let message):

@@ -16,11 +16,20 @@ cat > "$fixture/bin/gh" <<'SH'
 set -eu
 case "$1 $2" in
     "release download")
-        if [ -n "${EXPECTED_RELEASE_TAG:-}" ]; then
-            case "$*" in *"--tag $EXPECTED_RELEASE_TAG"*) ;; *) exit 1 ;; esac
-        fi
-        while [ "$1" != --dir ]; do shift; done
-        cp "$INSTALLER_FIXTURE/releases/"* "$2/"
+        shift 2
+        tag=
+        destination=
+        while [ "$#" -gt 0 ]; do
+            case "$1" in
+                --repo|--pattern) shift 2 ;;
+                --dir) destination=$2; shift 2 ;;
+                -*) printf 'unknown flag: %s\n' "$1" >&2; exit 1 ;;
+                *) [ -z "$tag" ]; tag=$1; shift ;;
+            esac
+        done
+        [ -n "$destination" ]
+        [ "$tag" = "${EXPECTED_RELEASE_TAG:-}" ]
+        cp "$INSTALLER_FIXTURE/releases/"* "$destination/"
         ;;
     "attestation verify")
         [ "${REJECT_PROVENANCE:-0}" != 1 ]
@@ -30,7 +39,8 @@ esac
 SH
 cat > "$fixture/bin/pgrep" <<'SH'
 #!/bin/sh
-[ "${SIMULATE_RUNNING:-0}" = 1 ]
+[ "${SIMULATE_RUNNING:-0}" = 1 ] || exit 1
+printf '%s\n' "${SIMULATE_RUNNING_PID:-4242}"
 SH
 cat > "$fixture/bin/mv" <<'SH'
 #!/bin/sh
@@ -71,7 +81,10 @@ cp .build/release-assets/SHA256SUMS "$fixture/releases/"
 export SIMULATE_RUNNING=1
 expect_failure "Quit Quick Capture"
 test -f "$app/previous-install-marker"
-unset SIMULATE_RUNNING
+export QUICK_CAPTURE_UPDATING_PID=9999
+expect_failure "Quit Quick Capture"
+test -f "$app/previous-install-marker"
+unset SIMULATE_RUNNING QUICK_CAPTURE_UPDATING_PID
 
 export SIMULATE_REPLACE_FAILURE=1
 expect_failure "Installation failed."
@@ -79,13 +92,17 @@ test -f "$app/previous-install-marker"
 unset SIMULATE_REPLACE_FAILURE
 
 export QUICK_CAPTURE_RELEASE_VERSION=9.9.9
+export EXPECTED_RELEASE_TAG=v9.9.9
 expect_failure "does not match v9.9.9"
 test -f "$app/previous-install-marker"
 
 export QUICK_CAPTURE_RELEASE_VERSION=$(/usr/libexec/PlistBuddy -c \
     'Print :CFBundleShortVersionString' ".build/Quick Capture.app/Contents/Info.plist")
 export EXPECTED_RELEASE_TAG="v$QUICK_CAPTURE_RELEASE_VERSION"
+# The in-app updater runs while the requesting app process is still open.
+export SIMULATE_RUNNING=1 SIMULATE_RUNNING_PID=4242 QUICK_CAPTURE_UPDATING_PID=4242
 sh install.sh
+unset SIMULATE_RUNNING SIMULATE_RUNNING_PID QUICK_CAPTURE_UPDATING_PID
 test ! -e "$app/previous-install-marker"
 codesign --verify --deep --strict "$app"
 test -z "$(find "$QUICK_CAPTURE_INSTALL_DIR" -name '.quick-capture-install.*' -print)"

@@ -54,6 +54,25 @@ func expectError(_ result: Result<ReleaseUpdateResult, Error>, _ expected: Relea
 let trusted = URL(string: "https://github.com/kaanakdeniz/obsidian-quick-capture/releases/latest")!
 
 let task = Task {
+    let stages = [
+        "==> Downloading Quick Capture v1.2.0",
+        "==> Verifying release provenance",
+        "==> Verifying archive checksum",
+        "==> Verifying app signature and version",
+        "==> Installing Quick Capture",
+        "==> Installed /Users/example/Applications/Quick Capture.app",
+    ].compactMap(InstallerProgress.step(forOutputLine:))
+    check(stages.count == 6, "every installer stage advances the progress bar")
+    check(zip(stages, stages.dropFirst()).allSatisfy { $0.fraction < $1.fraction },
+          "installer progress only moves forward")
+    check(stages.last?.fraction == 1, "a completed install fills the progress bar")
+    check(InstallerProgress.step(forOutputLine: "Error: Download failed.") == nil,
+          "errors are not progress stages")
+    check(InstallerProgress.failureMessage(fromErrorOutput: "noise\nError: Checksum verification failed.\n")
+          == "Checksum verification failed.", "the installer error is shown to the user")
+    check(InstallerProgress.failureMessage(fromErrorOutput: "") == "The update could not be installed.",
+          "a silent failure still explains itself")
+
     let now = Date(timeIntervalSince1970: 1_800_000_000)
     check(ReleaseUpdateSchedule.isDue(lastCheckedAt: nil, now: now),
           "the first background check is due immediately")

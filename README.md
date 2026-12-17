@@ -72,8 +72,9 @@ the local write succeeded, not that cloud storage has synced.
 
 Quick Capture checks for updates once a day while it is running. You can also
 check from the menu bar or Settings. When a new version is available, choose
-**Install Update** in Settings. The verified installer opens in Terminal, then
-relaunches Quick Capture. Updates are never installed without your approval.
+**Install Update** in Settings. Quick Capture downloads and verifies the update
+in the background, shows its progress, then restarts. Updates are never
+installed without your approval.
 
 Save your drafts and quit the app before rerunning the install command or
 replacing it with a downloaded release. Your inbox and settings are kept.

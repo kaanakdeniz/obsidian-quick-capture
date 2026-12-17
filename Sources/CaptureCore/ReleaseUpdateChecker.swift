@@ -117,7 +117,7 @@ public struct ReleaseUpdateChecker {
     private static func numericLess(_ a: Int, _ b: Int) -> Bool { a < b }
 
     // Accepts "1.2.3" or "v1.2.3": exactly three non-negative numeric components.
-    static func parse(_ raw: String) -> [Int]? {
+    public static func parse(_ raw: String) -> [Int]? {
         var text = raw
         if text.hasPrefix("v") { text.removeFirst() }
         let parts = text.split(separator: ".", omittingEmptySubsequences: false)

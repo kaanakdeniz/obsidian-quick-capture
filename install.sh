@@ -44,8 +44,11 @@ main() {
     [ ! -L "$dest/$APP" ] || fail "The existing app is a symbolic link. Move it manually before installing."
     [ ! -e "$dest/$APP" ] || [ -d "$dest/$APP" ] ||
         fail "The installation path exists but is not an app folder."
-    if pgrep -f '/Quick Capture[.]app/Contents/MacOS/QuickCapture([[:space:]]|$)' >/dev/null; then
-        fail "Quit Quick Capture from its menu bar before installing. Unsaved drafts must be saved first."
+    if running=$(pgrep -f '/Quick Capture[.]app/Contents/MacOS/QuickCapture([[:space:]]|$)'); then
+        # The in-app updater may replace only the app process that requested it.
+        if [ -z "${QUICK_CAPTURE_UPDATING_PID:-}" ] || [ "$running" != "$QUICK_CAPTURE_UPDATING_PID" ]; then
+            fail "Quit Quick Capture from its menu bar before installing. Unsaved drafts must be saved first."
+        fi
     elif [ "$?" -ne 1 ]; then
         fail "Could not check whether Quick Capture is running."
     fi
@@ -57,7 +60,7 @@ main() {
 
     if [ -n "$release_version" ]; then
         say "Downloading Quick Capture v$release_version"
-        gh release download --repo "$REPO" --tag "v$release_version" \
+        gh release download "v$release_version" --repo "$REPO" \
             --pattern "$ARCHIVE" --pattern SHA256SUMS --dir "$work" ||
             fail "Could not download release v$release_version."
     else

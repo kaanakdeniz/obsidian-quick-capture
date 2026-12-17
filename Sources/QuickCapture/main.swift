@@ -59,6 +59,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
     private var settingsWindow: NSWindow?
     private var startupSettingsError: String?
     private var updateWindow: NSWindow?
+    private var progressWindow: NSWindow?
+    @MainActor private var installation: UpdateInstallation?
     @MainActor private lazy var updates = UpdateCheckModel()
     private var statusItem: NSStatusItem!
     private var captureItem: NSMenuItem!
@@ -247,21 +249,52 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
         let alert = NSAlert()
         alert.messageText = "Install Quick Capture \(version)?"
-        alert.informativeText = "Quick Capture will quit, open Terminal to download and verify this release, then relaunch. The GitHub CLI is required. Your settings and inbox stay in place."
+        alert.informativeText = "Quick Capture downloads and verifies the update in the background, then restarts. Your settings and inbox stay in place."
         alert.addButton(withTitle: "Cancel")
-        alert.addButton(withTitle: "Install and Relaunch")
+        alert.addButton(withTitle: "Install and Restart")
         guard alert.runModal() == .alertSecondButtonReturn else { return }
-
-        do {
-            try UpdateInstaller.launch(appBundle: Bundle.main.bundleURL, version: version)
-            NSApp.terminate(nil)
-        } catch {
-            let failure = NSAlert()
-            failure.messageText = "Couldn’t start the update"
-            failure.informativeText = error.localizedDescription
-            failure.addButton(withTitle: "OK")
-            failure.runModal()
+        if let installation, installation.state == .running {
+            progressWindow?.makeKeyAndOrderFront(nil)
+            return
         }
+
+        let installation = UpdateInstallation(version: version)
+        self.installation = installation
+        updateWindow?.orderOut(nil)
+        settingsWindow?.orderOut(nil)
+        let progress = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 360, height: 100),
+                                styleMask: [.titled], backing: .buffered, defer: false)
+        progress.title = "Software Update"
+        progress.isReleasedWhenClosed = false
+        let content = NSHostingView(rootView: UpdateProgressView(installation: installation) { [weak self] in
+            self?.progressWindow?.orderOut(nil)
+            self?.progressWindow = nil
+            self?.installation = nil
+        })
+        progress.contentView = content
+        progress.setContentSize(content.fittingSize)
+        progress.center()
+        progressWindow = progress
+        NSApp.activate(ignoringOtherApps: true)
+        progress.makeKeyAndOrderFront(nil)
+        installation.start(appBundle: Bundle.main.bundleURL) { [weak self] in
+            self?.relaunchAfterUpdate()
+        }
+    }
+
+    @MainActor private func relaunchAfterUpdate() {
+        // A detached shell reopens the replaced app once this process has exited.
+        let relaunch = Process()
+        relaunch.executableURL = URL(fileURLWithPath: "/bin/sh")
+        relaunch.arguments = ["-c", "while kill -0 \"$1\" 2>/dev/null; do sleep 0.2; done; open \"$2\"",
+                              "relaunch", String(ProcessInfo.processInfo.processIdentifier),
+                              Bundle.main.bundleURL.path]
+        do {
+            try relaunch.run()
+        } catch {
+            NSLog("Quick Capture could not schedule a relaunch: \(error.localizedDescription)")
+        }
+        NSApp.terminate(nil)
     }
 
     func applicationWillTerminate(_ notification: Notification) {

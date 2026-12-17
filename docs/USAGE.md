@@ -107,10 +107,10 @@ menu bar or Settings. Notes, images, and inbox paths are not sent, and the
 check needs no GitHub token.
 
 Settings shows whether an update is available. Save any draft or attached image
-before choosing **Install Update**. Quick Capture opens Terminal, quits, and
-runs the same verified installer used for manual updates. The installer checks
-release provenance, checksum, app signature, and version, then replaces and
-relaunches the app. It requires the GitHub CLI. Updates are not downloaded or
-installed without clicking the button. After confirmation, Terminal shows the
-download, verification, installation, and relaunch stages. If verification or
-installation fails, it reports the error and keeps the existing app.
+before choosing **Install Update**. Quick Capture runs the same verified
+installer used for manual updates in the background and shows a progress
+window. The installer checks release provenance, checksum, app signature, and
+version, then replaces the app, and Quick Capture restarts. It requires the
+GitHub CLI. Updates are not downloaded or installed without clicking the button.
+If verification or installation fails, the window shows the error and the
+existing app is kept.
