@@ -6,7 +6,7 @@ import UniformTypeIdentifiers
 
 // Draws workflow illustrations, not screenshots or recordings of the app.
 let width = 960
-let height = 540
+let height = 496
 let output = URL(fileURLWithPath: #filePath).deletingLastPathComponent()
     .deletingLastPathComponent().appendingPathComponent("docs/images", isDirectory: true)
 try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
@@ -58,7 +58,7 @@ func frame(title: String, steps: [String], active: Int, draw: (CGContext) -> Voi
                                   bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else {
         throw CocoaError(.coderInvalidValue)
     }
-    box(context, 0, 0, 960, 540, fill: background, radius: 0)
+    box(context, 0, 0, CGFloat(width), CGFloat(height), fill: background, radius: 0)
     text(context, "Obsidian Quick Capture", 40, 24, size: 15, fill: secondary)
     text(context, title, 40, 56, size: 28)
     for (index, label) in steps.enumerated() {
@@ -69,8 +69,6 @@ func frame(title: String, steps: [String], active: Int, draw: (CGContext) -> Voi
     }
     box(context, 40, 176, 880, 280, fill: surface, radius: 12, stroke: line)
     draw(context)
-    text(context, "Illustrated workflow, generated with code. Not a screen recording.", 40, 484,
-         size: 13, fill: secondary)
     guard let image = context.makeImage() else { throw CocoaError(.coderInvalidValue) }
     return image
 }

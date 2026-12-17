@@ -9,8 +9,6 @@ A macOS menu-bar app that writes to the inbox folder you choose.
 
 ![Illustrated capture flow: open with Control-Option-Space, write a Markdown note, then save locally](docs/images/capture-flow.gif)
 
-*Dark-mode workflow illustrations are generated with code, not screen recordings.*
-
 ## Install
 
 Requires macOS 13 or later, Apple silicon or Intel, and the
@@ -72,7 +70,7 @@ the local write succeeded, not that cloud storage has synced.
 
 ## Updates
 
-Choose **Check for Updates…** from the menu bar or Settings. The app checks
+Choose **Check for Updates** from the menu bar or Settings. The app checks
 GitHub only when asked. If a newer version is available, you can open its
 official release page. It does not download or install updates automatically.
 

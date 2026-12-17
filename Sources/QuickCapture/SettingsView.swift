@@ -28,7 +28,7 @@ struct SettingsView: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 16) {
             VStack(alignment: .leading, spacing: 8) {
                 Text(isFirstSetup ? "Choose your inbox" : "Capture settings")
                     .font(.system(size: 20, weight: .medium))
@@ -53,7 +53,8 @@ struct SettingsView: View {
                     Spacer(minLength: 0)
                     Button("Choose…", action: chooseFolder)
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
                 Divider()
                 HStack(spacing: 16) {
                     VStack(alignment: .leading, spacing: 4) {
@@ -69,7 +70,8 @@ struct SettingsView: View {
                     }
                     .frame(width: 160, height: 28)
                 }
-                .padding(16)
+                .padding(.horizontal, 16)
+                .padding(.vertical, 12)
             }
             .font(.system(size: 13))
             .background(Color(nsColor: .controlBackgroundColor), in: RoundedRectangle(cornerRadius: 8))
@@ -77,17 +79,19 @@ struct SettingsView: View {
             Text("The selected folder is the inbox. Notes and images go into dated subfolders inside it.")
                 .font(.system(size: 11)).foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            Text(draft.message)
-                .font(.system(size: 12))
-                .foregroundStyle(draft.isError ? Color.red : Color.secondary)
-                .textSelection(.enabled)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("settings-status")
-            Spacer(minLength: 0)
+            if !draft.message.isEmpty {
+                Text(draft.message)
+                    .font(.system(size: 12))
+                    .foregroundStyle(draft.isError ? Color.red : Color.secondary)
+                    .textSelection(.enabled)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("settings-status")
+            }
+            Divider()
             HStack(spacing: 12) {
                 Text("Version \(Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "unknown")")
                     .font(.system(size: 11)).foregroundStyle(.secondary)
-                Button("Check for Updates…", action: checkForUpdates)
+                Button("Check for Updates", action: checkForUpdates)
                     .controlSize(.small)
                 Spacer()
                 Button(isFirstSetup ? "Start capturing" : "Apply") {
@@ -108,7 +112,8 @@ struct SettingsView: View {
         }
         .padding(24)
         .background(Color(nsColor: .windowBackgroundColor))
-        .frame(minWidth: 540, minHeight: 360)
+        .frame(width: 580)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
     private func chooseFolder() {

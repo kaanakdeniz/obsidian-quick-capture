@@ -100,7 +100,7 @@ retrying. A successful local write does not confirm cloud synchronization.
 
 ## Update checks
 
-**Check for Updates…** in the menu bar or Settings makes a request to the
+**Check for Updates** in the menu bar or Settings makes a request to the
 repository’s public GitHub releases API. Notes, images, and inbox paths are
 not sent. It needs no GitHub token. The check reports errors, including
 connection failures and GitHub request limits, and can be retried.
