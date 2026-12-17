@@ -1,7 +1,12 @@
-# Obsidian Quick Capture
+# Quick Capture
 
-Save a thought as Markdown without opening Obsidian.
-A macOS menu-bar app that writes to the inbox folder you choose.
+Save a thought as Markdown from anywhere on your Mac.
+A menu-bar app that writes plain Markdown files to a folder you choose. Use it
+on its own or with any notes app that reads Markdown, such as Obsidian.
+
+> [!NOTE]
+> No other app is required. The repository is still named
+> `obsidian-quick-capture`, so download and install links use that name.
 
 [Download for macOS](https://github.com/kaanakdeniz/obsidian-quick-capture/releases/latest)
 · [Install script](#install)
@@ -12,9 +17,8 @@ A macOS menu-bar app that writes to the inbox folder you choose.
 ## Features
 
 - Capture from the menu bar or a customizable global shortcut, without opening
-  Obsidian.
-- Choose an existing folder in your vault as the inbox; settings persist
-  between launches.
+  another app.
+- Choose any existing folder as the inbox; settings persist between launches.
 - Write Markdown with toolbar actions and keyboard shortcuts, including
   formatting, links, lists, and code. Paste a URL over selected text to make a
   Markdown link.
@@ -61,9 +65,9 @@ extract it, and move `Quick Capture.app` to Applications.
 
 ## Choose your inbox
 
-On first launch, click **Choose…**, select an existing inbox folder in your
-Obsidian vault, then click **Start capturing**. There is no default notes path.
-The selected folder itself is the inbox; the app never chooses or creates a vault.
+On first launch, click **Choose…**, select any existing folder to use as your
+inbox, then click **Start capturing**. There is no default notes path.
+The selected folder itself is the inbox; the app never creates it for you.
 Saving stays disabled until you apply a folder.
 
 ![Illustrated first launch: choose an existing folder, confirm the inbox, then start capturing](docs/images/first-launch.gif)

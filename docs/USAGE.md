@@ -39,7 +39,7 @@ but that check cannot prevent another copy starting just afterwards.
 ## Inbox and shortcut
 
 First launch opens **Choose your inbox**. Select an existing folder and click
-**Start capturing**. No default vault or notes folder is assumed. The selected
+**Start capturing**. No default notes folder is assumed. The selected
 folder is the inbox itself, not a parent to which `00 - INBOX` is appended.
 Later, open **Settings…**, choose a folder or record a shortcut, and click
 **Apply**. Settings persist between launches.
@@ -141,8 +141,8 @@ address. Installing an update additionally uses the GitHub CLI to retrieve and
 verify release files; the CLI may use its own saved GitHub credentials.
 
 Notes and images are ordinary, unencrypted files in the chosen inbox.
-Cloud-backed folders and Obsidian sync or plugins may copy or process them
+Cloud-backed folders, sync services, and notes apps may copy or process them
 independently of Quick Capture. Image files retain their original bytes and
 may include metadata such as location. Captured Markdown is not executed or
 rendered by Quick Capture, but links, embeds, and HTML may be interpreted by
-Obsidian when you open the note.
+the app you use to open the note.

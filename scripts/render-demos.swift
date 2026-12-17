@@ -59,7 +59,7 @@ func frame(title: String, steps: [String], active: Int, draw: (CGContext) -> Voi
         throw CocoaError(.coderInvalidValue)
     }
     box(context, 0, 0, CGFloat(width), CGFloat(height), fill: background, radius: 0)
-    text(context, "Obsidian Quick Capture", 40, 24, size: 15, fill: secondary)
+    text(context, "Quick Capture", 40, 24, size: 15, fill: secondary)
     text(context, title, 40, 56, size: 28)
     for (index, label) in steps.enumerated() {
         let x = CGFloat(40 + index * 296)
@@ -103,7 +103,7 @@ for index in 0..<38 {
             }
             text(c, "Or choose Capture from the menu bar", 80, 368, size: 16, fill: secondary)
         } else if step == 1 {
-            text(c, "00 - INBOX", 80, 200, size: 15, fill: secondary)
+            text(c, "Inbox", 80, 200, size: 15, fill: secondary)
             let count = min(note.count, max(0, (index - 6) * 4))
             let visible = String(note.prefix(count))
             for (row, value) in visible.components(separatedBy: "\n").enumerated() {
@@ -113,7 +113,7 @@ for index in 0..<38 {
             text(c, "Save to Inbox  ⌘↵", 700, 398, size: 17, fill: accentInk)
         } else {
             text(c, "Saved locally", 80, 216, size: 24, fill: green)
-            text(c, "00 - INBOX / 2026-12-17 / 001.md", 80, 276, size: 19, mono: true)
+            text(c, "Inbox / 2026-12-17 / 001.md", 80, 276, size: 19, mono: true)
             text(c, "12:40", 80, 324, size: 16, fill: secondary, mono: true)
             text(c, "Your text follows the local capture time", 80, 380, size: 16, fill: secondary)
         }
@@ -127,9 +127,9 @@ for step in 0..<3 {
     let image = try frame(title: "Choose your inbox on first launch",
                           steps: ["Choose a folder", "Confirm the inbox", "Start capturing"], active: step) { c in
         text(c, step == 2 ? "Your inbox is ready" : "Choose your inbox", 80, 208, size: 24)
-        text(c, "Select an existing folder in your Obsidian vault", 80, 252, size: 17, fill: secondary)
+        text(c, "Select any existing folder for your notes", 80, 252, size: 17, fill: secondary)
         box(c, 80, 300, 800, 56, fill: raised, stroke: line)
-        text(c, step == 0 ? "No folder selected" : "My vault / 00 - INBOX", 96, 316,
+        text(c, step == 0 ? "No folder selected" : "Notes / Inbox", 96, 316,
              size: 17, fill: step == 0 ? secondary : ink, mono: step != 0)
         box(c, 688, 388, 192, 40, fill: step == 0 ? raised : green)
         text(c, step == 0 ? "Choose…" : step == 1 ? "Start capturing" : "Ready to capture",

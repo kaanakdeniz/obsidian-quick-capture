@@ -169,7 +169,7 @@ public struct NoteWriter {
             let vaultFD = open(vault.path, O_RDONLY | O_DIRECTORY | O_CLOEXEC)
             guard vaultFD >= 0 else {
                 let code = errno
-                throw CaptureError.inboxUnavailable("Vault \(vault.path): \(systemError(code)).")
+                throw CaptureError.inboxUnavailable("Folder \(vault.path): \(systemError(code)).")
             }
             defer { close(vaultFD) }
             inboxFD = try openDirectory(inbox.lastPathComponent, in: vaultFD, path: inbox.path)

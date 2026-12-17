@@ -39,7 +39,7 @@ struct SettingsView: View {
                     Text(isFirstSetup ? "Choose your inbox" : "Capture settings")
                         .font(.system(size: 20, weight: .medium))
                     Text(isFirstSetup
-                         ? "Select an existing folder in your Obsidian vault. Quick Capture won’t choose or create a vault for you."
+                         ? "Select an existing folder for your notes. Quick Capture won’t create one for you."
                          : "Your shortcut. Your inbox.")
                         .font(.system(size: 12))
                         .foregroundStyle(.secondary)
